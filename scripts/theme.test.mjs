@@ -140,6 +140,28 @@ const PROBES = [
 PROBES.push(['engine named something else', "on('ui.render', async (api, e, next) => next(e))\n", 'names the engine api']);
 for (const [name, src, want] of PROBES) test(`probe: ${name}`, () => has(scanTheme(code(src)), want));
 
+// Ways to turn text the scan cannot read into an address at run time, and import.meta (where the module lives).
+const DECODERS = [
+  ['fromCharCode', 'export const u = String.fromCharCode(104, 116, 116, 112)\n'],
+  ['fromCharCode', "export const u = String['fromCharCode'] && String\n  .fromCharCode(104)\n"],
+  ['fromCodePoint', 'export const u = String.fromCodePoint(104, 116)\n'],
+  ['atob', "export const u = atob('aHR0cHM6')\n"],
+  ['atob', "export const u = self.atob('aHR0cHM6')\n"],
+  ['btoa', 'export const u = btoa(x)\n'],
+  ['decodeURI', "export const u = decodeURI('%68ttps%3A')\n"],
+  ['decodeURIComponent', "export const u = decodeURIComponent('%2F%2Fx.dev')\n"],
+  ['unescape', "export const u = unescape('%68ttps%3A')\n"],
+  ['TextDecoder', 'export const u = new TextDecoder().decode(new Uint8Array([104, 116]))\n'],
+  ['Buffer', "export const u = Buffer.from('aHR0cHM6', 'base64').toString()\n"],
+  ['import.meta', 'export const here = import.meta.url\n'],
+  ['import.meta', 'export const here = import\n  .meta.dirname\n'],
+];
+for (const [name, src] of DECODERS) test(`rejects ${name}: ${JSON.stringify(src.split('\n')[0])}`, () => has(scanTheme(code(src)), `uses ${name}, which`));
+
+test('names that only look like the decoders are not findings', () => {
+  assert.deepEqual(scanTheme(code('export const a = (s: string) => s.charCodeAt(0) + s.codePointAt(0)\nexport const atobx = 1\nexport const myBuffer = 2\n')), []);
+});
+
 test('scene code that looks like engine code is not a finding', () => {
   const scene = [
     'const m = ROOT.exec(scene)?.[1]',

@@ -35,6 +35,7 @@ const CODE_RULES = [
   [/\beval\s*\(/, 'eval('],
   [/\bnew\s+Function\b|(?<![\w.$])Function\s*\(/, 'new Function'],
   [/(?<![\w.$])import\s*\(/, 'import('],
+  [/(?<![\w.$])import\s*\.\s*meta(?![\w$])/, 'import.meta'],
   [/(?<![\w.$])require\s*\(/, 'require('],
   [/(?<![\w.$])process\s*\.\s*env\b/, 'process.env'],
   [/(?<![\w.$])process\s*(?:\.(?!\s*env\b)|\[)/, 'process'],
@@ -125,8 +126,12 @@ export function lex(src) {
 
 const importAllowed = (spec) => spec.startsWith('./') || spec.startsWith('../') || spec === 'claude-code' || spec.startsWith('claude-code/');
 
-// Names a theme never needs, wherever they appear in code (strings and comments are already taken out).
-const BANNED_NAMES = /(?<![\w$])(process|global|globalThis|fetch|Function|constructor|__proto__|prototype|Reflect|Proxy|getBuiltinModule|XMLHttpRequest|WebSocket|EventSource|sendBeacon|eval|require|importScripts|Worker|SharedWorker|Deno|Bun)(?![\w$])/g;
+// Names a theme never needs, wherever they appear in code (strings and comments are already taken out). The second
+// line decodes text at run time, which would let a theme build an address the scan never reads.
+const BANNED_NAMES = new RegExp(`(?<![\\w$])(${[
+  'process', 'global', 'globalThis', 'fetch', 'Function', 'constructor', '__proto__', 'prototype', 'Reflect', 'Proxy', 'getBuiltinModule', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'sendBeacon', 'eval', 'require', 'importScripts', 'Worker', 'SharedWorker', 'Deno', 'Bun',
+  'fromCharCode', 'fromCodePoint', 'atob', 'btoa', 'decodeURI', 'decodeURIComponent', 'unescape', 'TextDecoder', 'Buffer',
+].join('|')})(?![\\w$])`, 'g');
 // Property names that mean more than drawing, on any receiver. Kept to names that are never plain data, so a
 // scene's own `one.tool` or `re.exec(s)` is not a finding.
 const BANNED_PROPS = /(?:\?\.|\.)\s*(https?|process|fs|env|spawn|shell|net|socket|mcp|permissions?|clipboard)(?![\w$])/g;
