@@ -200,6 +200,9 @@ the thing, or say so in the pull request.
   top-level `const`, with only `backdrop`, `scene`, `id` and `glass`, and `scene` and `id` are your theme id: a plain
   string, a top-level `const` set to one, or a call of your own function whose every `return` is a plain id. The scene
   itself reaches the engine only as `<Svg source={SCENE} />`. `source` is never a key in an object.
+- `glass` is written out wherever it appears: `{ blur, tint, opacity }` with plain numbers (opacity 0 to 1) and a
+  `'#rrggbb'` tint, inline or as a top-level `const`, or read as `x.glass` from an object written that way. Nothing
+  assigns to `.glass` afterwards.
 - Property names are written out (`x.name`). A computed key (`x[k]`) is a whole number, a plain string naming an
   allowed property, or arithmetic on a `for (let i = 0; ...)` counter.
 - `on(...)` keeps its name, each event name is a plain string, and each handler is written inline with `$` as its
