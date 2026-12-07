@@ -11,7 +11,7 @@ export const register: Register = ({ on }) => {
   on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
     if (e.surface !== 'desktop') return next(e)
     const on = await $.store.get(ID)
-    if (on !== 'off') $.theme.set({ backdrop: { scene: sceneSvg(), glass: GLASS } })
+    if (on !== 'off') $.theme.set({ backdrop: { scene: ID, glass: GLASS } })
     return next(e)
   })
   on('session.start', async ($, e, next) => {

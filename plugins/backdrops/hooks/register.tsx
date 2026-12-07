@@ -113,27 +113,48 @@ function notThisWay(error: unknown): boolean {
 }
 
 /**
+ * A theme's id, each one written out. The backdrop is set by name, and the draw-only scan reads that every name
+ * given to $.theme.set is one of these, never a scene.
+ */
+function idOf(t: Theme): string {
+  switch (t.id) {
+    case 'still-pond':
+      return 'still-pond'
+    case 'coastal':
+      return 'coastal'
+    case 'pine-hollow':
+      return 'pine-hollow'
+    case 'dusk-crescent':
+      return 'dusk-crescent'
+    case 'fall-fox':
+      return 'fall-fox'
+    case 'blossom-dawn':
+      return 'blossom-dawn'
+    case 'firefly-meadow':
+      return 'firefly-meadow'
+  }
+  throw new Error(`No theme ${t.id}`)
+}
+
+/**
  * Sets a theme's backdrop. The newest engines read the scene's name as `scene`, the ones before them as `id`; both
  * are given first, as Anthropic's theme-examples does, then each alone. Each call is written out plainly in its own try.
  */
 async function setBackdrop($: AnyEngine, t: Theme): Promise<{ isDrawn: boolean }> {
   try {
-    const both = { backdrop: { scene: t.id, id: t.id, glass: t.glass } }
     // @ts-expect-error An engine may lack this call: see AnyEngine.
-    return await $.theme.set(both)
+    return await $.theme.set({ backdrop: { scene: idOf(t), id: idOf(t), glass: t.glass } })
   } catch (error) {
     if (!notThisWay(error)) throw error
   }
   try {
-    const scene = { backdrop: { scene: t.id, glass: t.glass } }
     // @ts-expect-error An engine may lack this call: see AnyEngine.
-    return await $.theme.set(scene)
+    return await $.theme.set({ backdrop: { scene: idOf(t), glass: t.glass } })
   } catch (error) {
     if (!notThisWay(error)) throw error
   }
-  const older = { backdrop: { id: t.id, glass: t.glass } }
   // @ts-expect-error An engine may lack this call: see AnyEngine.
-  return await $.theme.set(older)
+  return await $.theme.set({ backdrop: { id: idOf(t), glass: t.glass } })
 }
 
 /** Clears the backdrop. */

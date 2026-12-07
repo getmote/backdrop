@@ -183,3 +183,35 @@ test('svg files in the repo are checked too', () => {
   has(scanTheme(files), 'art/icon.svg: <image href> must be a picture held in the scene');
   assert.deepEqual(scanTheme([...theme(sceneFile(svg())), { path: 'art/icon.svg', text: svg() }]), []);
 });
+
+// Review finding: a scene put together at run time and handed to $.theme.set or $.ui.backdrop was never checked.
+// The backdrop is given by name; the scene reaches the engine only as <Svg source={SCENE} />.
+const BUILT = "const built = '<' + 'svg xmlns=\"htt' + 'p:/' + '/www.w3.org/2000/svg\"><image href=\"htt' + 'ps:/' + '/x.dev/a.png\"/></svg>'\n";
+const handler = (body, top = BUILT) => `${top}export const register = (on) => {\n  on('session.start', async ($, e, next) => {\n    ${body}\n    return next(e)\n  })\n}\n`;
+const extra = (src) => [...theme(sceneFile(svg())), { path: 'hooks/extra.ts', text: src }];
+const SINKS = [
+  ['scene built at run time', 'await $.theme.set({ backdrop: { scene: built, glass: G } })', 'gives $.theme.set a scene that is not a theme id'],
+  ['shorthand', 'const scene = built\nawait $.theme.set({ backdrop: { scene } })', 'gives $.theme.set a scene that is not a theme id'],
+  ['as id', 'await $.theme.set({ backdrop: { id: built } })', 'gives $.theme.set an id that is not a theme id'],
+  ['$.ui.backdrop with an object', 'await $.ui.backdrop({ scene: built })', 'gives $.ui.backdrop a scene that is not a theme id'],
+  ['$.ui.backdrop with the string', 'await $.ui.backdrop(built)', 'passes $.ui.backdrop something the scan cannot read'],
+  ['a checked scene const is still not a name', "await $.theme.set({ backdrop: { scene: SCENE } })", 'gives $.theme.set a scene that is not a theme id'],
+  ['object made inside the handler', "const look = { backdrop: { scene: 'x' } }\nawait $.theme.set(look)", 'passes $.theme.set something the scan cannot read'],
+  ['backdrop held in a let', 'await $.theme.set({ backdrop: B })', 'gives $.theme.set a backdrop the scan cannot read'],
+  ['spread', "await $.theme.set({ backdrop: { scene: 'x', ...more } })", 'something other than plain keys'],
+  ['another key', "await $.theme.set({ backdrop: { scene: 'x', svg: built } })", 'gives $.theme.set svg'],
+  ['set taken off unused', 'const set = $.theme.set\nawait set({ backdrop: { scene: built } })', 'uses $.theme.set without calling it'],
+  ['two arguments', "await $.theme.set({ backdrop: { scene: 'x' } }, built)", 'calls $.theme.set with 2 arguments'],
+  ['a function that returns the scene', 'await $.theme.set({ backdrop: { scene: pick() } })', 'gives $.theme.set a scene that is not a theme id'],
+  ['a function that sometimes returns an id', "await $.theme.set({ backdrop: { scene: pick2() } })", 'gives $.theme.set a scene that is not a theme id'],
+  ['source in a hand-made element', "return { type: 'Svg', props: { source: built } }", 'puts source in an object'],
+  ['scene in a hand-made element', "return { type: 'Backdrop', props: { scene: built } }", 'sets scene to something the scan cannot read'],
+];
+const TOP = `${BUILT}let B = { scene: 'x' }\nfunction pick() { return built }\nfunction pick2() { if (e) return 'a'; return built }\nimport { SCENE } from './scene'\n`;
+for (const [name, body, want] of SINKS) test(`rejects a scene handed to the engine: ${name}`, () => has(scanTheme(extra(handler(body, TOP))), want));
+
+test('a backdrop named by a theme id passes', () => {
+  const top = "const ID = 'night-train'\nconst LOOK = { backdrop: { scene: ID, id: ID, glass: { blur: 20, tint: '#000', opacity: 0.5 } } }\nfunction idOf(t: { id: string }): string {\n  switch (t.id) {\n    case 'a':\n      return 'a'\n  }\n  throw new Error('no theme')\n}\n";
+  const body = "await $.theme.set(LOOK)\n    await $.theme.set({ backdrop: { scene: 'night-train', glass: e.glass } })\n    await $.theme.set({ backdrop: { scene: idOf(e), id: idOf(e) } })\n    const s = `${ID}`";
+  assert.deepEqual(scanTheme(extra(handler(body, top))), []);
+});

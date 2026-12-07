@@ -653,7 +653,141 @@ function scanScenes(path, lx, ctx) {
     if (!bound) { out.push(`${path}:${n} passes <Svg> ${name}, which is not a const set to the scene literal; ${SCENE_RULE}`); continue; }
     if (rebound(bare, name, own ? own.at : -1)) out.push(`${path}:${n} passes <Svg> ${name}, but ${name} is bound again in this file; give the scene one name`);
   }
+
+  // What the engine is told to show. $.theme.set and $.ui.backdrop take a backdrop by name; the scene reaches the
+  // engine only as <Svg source={SCENE} />, checked above. So the scene and id they are given must be a theme id the
+  // scan can read, and a scene put together at run time can never be handed to them.
+  const lits = ctx.lits.get(path) ?? [];
+  const sceneName = (name) => {
+    const own = ctx.consts.get(path)?.get(name);
+    const imps = imports.filter((x) => x.local === name);
+    if (own && !imps.length) return !rebound(bare, name, own.at);
+    if (own || imps.length !== 1 || imps[0].kind !== 'named') return false;
+    const there = filesOf(imps[0].spec);
+    return there.length === 1 && !!ctx.consts.get(there[0]).get(imps[0].name)?.exported && !rebound(bare, name, -1);
+  };
+  const topConst = (name) => {
+    const hits = [...bare.matchAll(new RegExp(`(?<![\\w$.])(?:export\\s+)?const\\s+${esc(name)}\\s*(?::[^=;]*)?=\\s*`, 'g'))]
+      .filter((m) => depth(bare, m.index) === 0);
+    if (hits.length !== 1) return -1;
+    const at = hits[0].index + hits[0][0].length;
+    return rebound(bare, name, at) ? -1 : at;
+  };
+  const exprEnd = (s) => {
+    for (let q = s, d = 0; q < bare.length; q++) {
+      const ch = bare[q];
+      if ('([{'.includes(ch)) d++;
+      else if (')]}'.includes(ch)) { if (d === 0) return q; d--; }
+      else if (d === 0 && (ch === ',' || ch === ';')) return q;
+      else if (d === 0 && ch === '\n' && q > s && !/^\s*[-+*/%?:.|&=<>,]/.test(bare.slice(q + 1, q + 40))) return q;
+    }
+    return bare.length;
+  };
+  // The theme's own function, declared once, whose every return is a plain theme id.
+  const idFunction = (name) => {
+    const open = ownFunction(bare, name);
+    if (open === null) return false;
+    const close = match(bare, open, 1);
+    const head = /^\s*(?::[^{;]*)?\{/.exec(bare.slice(close + 1));
+    if (!head) return false;
+    const b0 = close + head[0].length, b1 = match(bare, b0, 1);
+    if (b1 < 0) return false;
+    const rets = [...bare.slice(b0, b1).matchAll(/(?<![\w$.])return(?![\w$])\s*/g)];
+    return rets.length > 0 && rets.every((r) => {
+      const lit = lits.find((x) => x.lit.start === b0 + r.index + r[0].length);
+      return !!lit && ID_TEXT.test(lit.text) && /^[ \t]*(?:;|\}|\n|$)/.test(bare.slice(lit.lit.end, lit.lit.end + 20));
+    });
+  };
+  /** 'id' (a theme id the scan reads), 'scene' (a checked scene const), 'type' (a TS type) or 'unknown'. */
+  const valueKind = (s, e, hops = 0) => {
+    const raw = bare.slice(s, e), expr = raw.trim(), at = s + raw.length - raw.trimStart().length;
+    if (/^(['"`])\1$/.test(expr)) {
+      const lit = lits.find((x) => x.lit.start === at);
+      if (!lit) return 'unknown';
+      return ID_TEXT.test(lit.text) ? 'id' : lit.scene ? 'scene' : 'unknown';
+    }
+    if (IDENT.test(expr)) {
+      if (sceneName(expr)) return 'scene';
+      const init = hops < 4 ? topConst(expr) : -1;
+      if (init >= 0) return valueKind(init, exprEnd(init), hops + 1);
+      const declared = new RegExp(`(?<![\\w$.])(?:const|let|var|function|class)\\s+${esc(expr)}(?![\\w$])|[(,]\\s*${esc(expr)}\\s*[,):=]`).test(bare);
+      return new RegExp(`^(?:${TS_TYPES})$`).test(expr) && !declared ? 'type' : 'unknown';
+    }
+    const call = /^([A-Za-z_$][\w$]*)\s*\(/.exec(expr);
+    if (call && match(bare, at + call[0].length - 1, 1) === at + expr.length - 1 && idFunction(call[1])) return 'id';
+    return 'unknown';
+  };
+  const resolveObject = (s, e, hops = 0) => {
+    const raw = bare.slice(s, e), expr = raw.trim(), at = s + raw.length - raw.trimStart().length;
+    if (expr.startsWith('{')) return match(bare, at, 1) === at + expr.length - 1 ? at : -1;
+    if (!IDENT.test(expr) || hops >= 4) return -1;
+    const init = topConst(expr);
+    return init < 0 ? -1 : resolveObject(init, exprEnd(init), hops + 1);
+  };
+  const LOOK_KEYS = { top: ['backdrop', 'scene', 'id', 'glass'], backdrop: ['scene', 'id', 'glass'] };
+  const checkLook = (open, level, n, sink) => {
+    for (const part of listParts(bare, open)) {
+      const t = part.text.trim(), at = part.at + part.text.length - part.text.trimStart().length;
+      if (!t) continue;
+      const kv = /^([A-Za-z_$][\w$]*)\s*(:)?/.exec(t);
+      if (!kv || (!kv[2] && t !== kv[1])) { out.push(`${path}:${n} gives ${sink} something other than plain keys (${t.slice(0, 30)}); write the backdrop out`); continue; }
+      const key = kv[1], vs = kv[2] ? at + kv[0].length : at, ve = part.at + part.text.length;
+      if (!LOOK_KEYS[level].includes(key)) { out.push(`${path}:${n} gives ${sink} ${key}; a theme gives it backdrop: { scene, id, glass }`); continue; }
+      if (key === 'backdrop') {
+        const o = resolveObject(vs, ve);
+        if (o < 0) out.push(`${path}:${n} gives ${sink} a backdrop the scan cannot read; write it out ({ scene: 'my-theme', glass })`);
+        else checkLook(o, 'backdrop', n, sink);
+      } else if (key !== 'glass' && valueKind(vs, ve) !== 'id') {
+        out.push(`${path}:${n} gives ${sink} ${key === 'id' ? 'an id' : 'a scene'} that is not a theme id written out; name the backdrop (scene: 'my-theme') and draw the scene with <Svg source={SCENE} />`);
+      }
+    }
+  };
+  for (const m of bare.matchAll(/(?<![\w$])\$\s*\??\.\s*(?:theme\s*\??\.\s*set|ui\s*\??\.\s*backdrop)(?![\w$])/g)) {
+    const n = atB(m.index), sink = /theme/.test(m[0]) ? '$.theme.set' : '$.ui.backdrop';
+    const call = /^\s*(?:\?\.\s*)?\(/.exec(bare.slice(m.index + m[0].length));
+    if (!call) { out.push(`${path}:${n} uses ${sink} without calling it; call it with the backdrop written out`); continue; }
+    const args = listParts(bare, m.index + m[0].length + call[0].length - 1).filter((x) => x.text.trim());
+    if (!args.length) continue;
+    if (args.length > 1) { out.push(`${path}:${n} calls ${sink} with ${args.length} arguments; give it one backdrop`); continue; }
+    const a = args[0], o = resolveObject(a.at, a.at + a.text.length);
+    if (o >= 0) checkLook(o, 'top', n, sink);
+    else if (valueKind(a.at, a.at + a.text.length) !== 'id') out.push(`${path}:${n} passes ${sink} something the scan cannot read; write the backdrop out ({ backdrop: { scene: 'my-theme', glass } })`);
+  }
+  // Anywhere else, source is only an <Svg> attribute, and scene names a theme or a checked scene const.
+  for (const m of bare.matchAll(/(?<=[{,]\s*)(source|scene)\s*(?::|(?=[,}]))/g)) {
+    const n = atB(m.index);
+    const open = enclosing(bare, m.index, '{');
+    if (open < 0) continue;
+    let p = open - 1;
+    while (p >= 0 && /\s/.test(bare[p])) p--;
+    // ${...} in a template, a JSX child or attribute ({...} after > or }, or name={...}): code, not an object.
+    if (bare[p] === '$' || bare[p] === '>' || bare[p] === '}' || (bare[p] === '=' && p === open - 1 && /[\w$]/.test(bare[p - 1] ?? ''))) continue;
+    if (m[1] === 'source') { out.push(`${path}:${n} puts source in an object; the scene reaches the engine only as <Svg source={SCENE} />`); continue; }
+    const close = match(bare, open, 1);
+    if (/^\s*=(?![=>])/.test(bare.slice(close + 1, close + 8))) continue; // a destructuring pattern reads, it gives nothing
+    const part = listParts(bare, open).find((x) => m.index >= x.at && m.index < x.at + x.text.length);
+    if (!part) continue;
+    const vs = m[0].endsWith(':') ? m.index + m[0].length : m.index;
+    if (!['id', 'scene', 'type'].includes(valueKind(vs, part.at + part.text.length))) {
+      out.push(`${path}:${n} sets scene to something the scan cannot read; scene is a theme id or a const set to the scene literal`);
+    }
+  }
   return out;
+}
+
+const ID_TEXT = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
+
+/** The index of the opener (`(` or `{`) that holds index k, or -1 when another bracket holds it first. */
+function enclosing(bare, k, opener) {
+  for (let q = k - 1, d = 0; q >= 0; q--) {
+    const ch = bare[q];
+    if (ch === ')' || ch === ']' || ch === '}') d++;
+    else if (ch === '(' || ch === '[' || ch === '{') {
+      if (d > 0) { d--; continue; }
+      return ch === opener ? q : -1;
+    }
+  }
+  return -1;
 }
 
 function parseJson(path, text, out) {
