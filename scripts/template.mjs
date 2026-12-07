@@ -251,7 +251,7 @@ export function matchTemplate(files, { id } = {}) {
       if (f.text.includes('\uFFFD')) out.push(`${f.path} holds bytes that are not UTF-8, or U+FFFD`);
       // The template writes LF only. A CR (a Windows line end, or a lone CR, which JavaScript also reads as a line
       // end) is refused outright rather than rewritten before the compare.
-      if (f.text.includes('\r')) out.push(`${f.path} has a carriage return (CR); a theme's code files use LF line ends only`);
+      if (f.text.includes('\r')) out.push(`${f.path} has a carriage return (CR); a theme's code files use LF line ends only (on Windows, git's core.autocrlf may have added them)`);
       byPath.set(f.path, f.text);
       if (f.bytes) bytesOf.set(f.path, f.bytes);
     } else if (!OTHER_FILES.includes(f.path)) {

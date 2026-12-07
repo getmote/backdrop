@@ -79,11 +79,13 @@ function checkEntry(text, id, path) {
   const { repo, sha } = JSON.parse(text);
   const dir = mkdtempSync(join(tmpdir(), 'theme-'));
   try {
-    // The theme repo is data: no prompts and no LFS downloads (git clone does not fetch submodules unless asked).
+    // The theme repo is data: no prompts and no LFS downloads (git clone does not fetch submodules unless asked), and
+    // no line ends rewritten by this machine's git settings, so a check on Windows sees the bytes CI sees.
     const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_LFS_SKIP_SMUDGE: '1' };
+    const cfg = ['-c', 'core.autocrlf=false', '-c', 'core.eol=lf'];
     try {
-      run('git', ['clone', '--quiet', '--filter=blob:none', '--no-checkout', `https://github.com/${repo}.git`, dir], { env });
-      run('git', ['-C', dir, 'checkout', '--quiet', '--detach', sha], { env });
+      run('git', [...cfg, 'clone', '--quiet', '--filter=blob:none', '--no-checkout', `https://github.com/${repo}.git`, dir], { env });
+      run('git', [...cfg, '-C', dir, 'checkout', '--quiet', '--detach', sha], { env });
     } catch {
       return [`could not get ${repo} at ${sha}: is the repo public, and is the commit in it?`];
     }
