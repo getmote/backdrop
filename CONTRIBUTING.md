@@ -36,12 +36,13 @@ node scripts/check-themes.mjs --dir path/to/your-theme
 ```
 
 Both need Node 22 or later and nothing else installed. The theme check also needs git and the Claude Code CLI.
-`npm test` runs this repo's own tests.
+`npm test` runs this repo's own tests, on Node 22.18 or later.
 
 ## Themes and safety
 
-Themes run inside Claude Code with the permissions of whoever installs them. A Backdrop theme only draws, and the
-rules for that are in [Creating a theme](docs/creating-a-theme.md#the-rules). CI scans every pull request against
-them, and maintainers decide what merges. Anyone can read a theme's source at the pinned commit before installing it.
+Themes run inside Claude Code with the permissions of whoever installs them. A Backdrop theme only draws. A theme
+from the community is [the template's code](docs/creating-a-theme.md#community-themes-are-the-template) with only its
+scene, name and glass filled in; the rules are in [Creating a theme](docs/creating-a-theme.md#the-rules). CI checks
+every pull request against both, and maintainers decide what merges. Anyone can read a theme's source at the pinned commit before installing it.
 
 Questions: open an issue.

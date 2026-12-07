@@ -5,10 +5,13 @@ frosted glass over it. It is a Claude Code plugin that lives in your own public 
 a pull request here that adds one small file pointing at your repo, pinned to one commit. Once it is merged, anyone
 can install it with `/plugin`.
 
-The fastest start is the template: [getmote/backdrop-theme-template](https://github.com/getmote/backdrop-theme-template).
-It holds a working theme with one sample scene that already passes every check below.
+Start from the template: [getmote/backdrop-theme-template](https://github.com/getmote/backdrop-theme-template), or
+the theme export on [backdrop.dev](https://backdrop.dev), which writes the same files around your scene. A theme
+from the community uses the template's code as is and only changes the scene, the name and the glass. See
+[Community themes are the template](#community-themes-are-the-template).
 
 - [The path, start to finish](#the-path-start-to-finish)
+- [Community themes are the template](#community-themes-are-the-template)
 - [How a theme is built](#how-a-theme-is-built)
 - [The rules](#the-rules)
 - [Preview it](#preview-it)
@@ -20,7 +23,7 @@ It holds a working theme with one sample scene that already passes every check b
 
 ## The path, start to finish
 
-1. Make your theme in its own public GitHub repo, from the template or from scratch.
+1. Make your theme in its own public GitHub repo, from the template.
 2. Try it in Claude Desktop and render `preview.png`.
 3. Run `claude plugin validate` and Backdrop's own check on it.
 4. Open a pull request here that adds `themes/<your GitHub login>/<theme-id>.json`.
@@ -28,6 +31,30 @@ It holds a working theme with one sample scene that already passes every check b
    with what to change.
 6. After merge a bot adds your theme to the marketplace, and people install it with
    `/plugin install <theme-id>@backdrop`.
+
+## Community themes are the template
+
+A theme from anyone who is not a maintainer of this repo carries no code of its own. Its code files
+(`.claude-plugin/plugin.json`, `hooks/hooks.json`, `hooks/register.tsx`, `hooks/scene.ts`) are the template's, byte
+for byte, with only these values filled in:
+
+| Value | Where | Rule |
+| --- | --- | --- |
+| id | `name` in `plugin.json`; `ID`, the command and the first lines of `register.tsx` | the theme id |
+| title | `TITLE` and the first line of `register.tsx` | 1 to 40 characters |
+| alt | `ALT` in `register.tsx` | 1 to 120 characters |
+| glass | `LOOK` in `register.tsx` | `blur` a whole number 0 to 64, `tint` `#RRGGBB` in capitals, `opacity` 0 to 1 with at most two decimals |
+| blurb | `description` in `plugin.json`, before `A Backdrop theme for Claude Desktop.` | up to 160 characters, or none |
+| author | `author.name` in `plugin.json` | up to 60 characters, or left out |
+| version | `version` in `plugin.json` | three numbers, such as `0.2.0` |
+| scene | the literal in `hooks/scene.ts` | [the scene rules](#the-scene) |
+
+Text values hold letters, digits, single spaces and `. , : ; ! ? ' & ( ) + / _ -`, and start with a letter or digit.
+
+CI reads these values from your files, writes the template again from them and compares each code file (Windows
+line ends count as plain ones). Any difference fails, and so does any other file, except `preview.png`, `README.md`,
+`LICENSE`, `.gitignore`, `scene.svg` and `.github/`. The rest of this guide explains what the template's code does;
+code of your own is open to maintainers' themes only. The draw-only rules below still run on every theme.
 
 ## How a theme is built
 
@@ -266,8 +293,10 @@ git clone https://github.com/getmote/backdrop.git backdrop-registry
 node backdrop-registry/scripts/check-themes.mjs --dir ./your-theme
 ```
 
-It needs Node 22 or later, git, and the `claude` CLI on your PATH. `ok` means the draw-only scan,
-`claude plugin validate` and the preview check all pass. Claude Code writes type files into `.claude-plugin/types/`
+It needs Node 22 or later, git, and the `claude` CLI on your PATH. It checks the folder as a community theme: `ok`
+means it is the template with only its values filled in, and the draw-only scan, `claude plugin validate` and the
+preview check pass. When it is not, it names the first line that differs. `--as <login>` checks it the way CI will
+for an entry under that login (a maintainer's gets the draw-only scan only). Claude Code writes type files into `.claude-plugin/types/`
 once it has loaded your folder; the check skips that folder and `node_modules/` while git ignores them, so keep both
 in your `.gitignore` (the template does). CI also checks that `plugin.json` names the plugin by your theme id.
 
@@ -320,7 +349,8 @@ Review is two things: the rules, checked by CI on every pull request, and the ma
 - the entry: its keys, the id not taken by someone else and not reserved (by Backdrop or by Claude Code), the
   command matching the file name;
 - your repo at the pinned commit: it is public, the commit is on a branch or tag, `plugin.json` names the plugin by
-  the theme id, the draw-only scan passes, `claude plugin validate` passes, and `preview.png` is a 16:10 PNG of at
+  the theme id, it is [the template](#community-themes-are-the-template) with only its values filled in, the
+  draw-only scan passes, `claude plugin validate` passes, and `preview.png` is a 16:10 PNG of at
   most 1 MB.
 
 The first time you open a pull request here, GitHub holds the checks until a maintainer approves the run. After
