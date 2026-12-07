@@ -216,7 +216,38 @@ const TOP = `${BUILT}let B = { scene: 'x' }\nfunction pick() { return built }\nf
 for (const [name, body, want] of SINKS) test(`rejects a scene handed to the engine: ${name}`, () => has(scanTheme(extra(handler(body, TOP))), want));
 
 test('a backdrop named by a theme id passes', () => {
-  const top = "const ID = 'night-train'\nconst LOOK = { backdrop: { scene: ID, id: ID, glass: { blur: 20, tint: '#000', opacity: 0.5 } } }\nfunction idOf(t: { id: string }): string {\n  switch (t.id) {\n    case 'a':\n      return 'a'\n  }\n  throw new Error('no theme')\n}\n";
+  const top = "const ID = 'night-train'\nconst LOOK = { backdrop: { scene: ID, id: ID, glass: { blur: 20, tint: '#000000', opacity: 0.5 } } }\nfunction idOf(t: { id: string }): string {\n  switch (t.id) {\n    case 'a':\n      return 'a'\n  }\n  throw new Error('no theme')\n}\n";
   const body = "await $.theme.set(LOOK)\n    await $.theme.set({ backdrop: { scene: 'night-train', glass: e.glass } })\n    await $.theme.set({ backdrop: { scene: idOf(e), id: idOf(e) } })\n    const s = `${ID}`";
   assert.deepEqual(scanTheme(extra(handler(body, top))), []);
+});
+
+test('glass is plain numbers and a #rrggbb tint, wherever it is written', () => {
+  const G = "const ID = 'night-train'\n";
+  const ok = [
+    "await $.theme.set({ backdrop: { scene: ID, glass: { blur: 20, tint: '#05070a', opacity: 0.56 } } })",
+    "const t = THEMES[0]\n    await $.theme.set({ backdrop: { scene: ID, glass: t.glass } })",
+    "await $.theme.set({ backdrop: { scene: ID, glass: GL } })",
+    "await $.theme.set({ backdrop: { scene: ID, glass: GL3 } })",
+  ];
+  const top = `${G}type Glass = { blur: number; tint: string; opacity: number }\ntype T = { id: string; glass: Glass; o?: number }\nconst THEMES: T[] = [{ id: 'a', glass: { blur: 20, tint: '#03100E', opacity: 0.5 } }]\nconst GL = { blur: 0, tint: '#FFFFFF', opacity: 1 }\nconst GL3 = { blur: 4, tint: '#123456', opacity: .5 }\n`;
+  for (const body of ok) assert.deepEqual(scanTheme(extra(handler(body, top))), [], body);
+  const bad = [
+    ["await $.theme.set({ backdrop: { scene: ID, glass: { blur: 20, tint: e.args, opacity: 0.5 } } })", 'gives glass a tint that is not a colour'],
+    ["await $.theme.set({ backdrop: { scene: ID, glass: { blur: 20, tint: 'red; background:url(#x)', opacity: 0.5 } } })", 'gives glass a tint that is not a colour'],
+    ["await $.theme.set({ backdrop: { scene: ID, glass: { blur: 20, tint: '#000', opacity: 0.5 } } })", 'gives glass a tint that is not a colour'],
+    ["await $.theme.set({ backdrop: { scene: ID, glass: { blur: 20, tint: `#${'0'.repeat(6)}`, opacity: 0.5 } } })", 'gives glass a tint that is not a colour'],
+    ["await $.theme.set({ backdrop: { scene: ID, glass: { blur: '20px', tint: '#000000', opacity: 0.5 } } })", 'gives glass blur'],
+    ["await $.theme.set({ backdrop: { scene: ID, glass: { blur: 20, tint: '#000000', opacity: 2 } } })", 'opacity is a plain number from 0 to 1'],
+    ["await $.theme.set({ backdrop: { scene: ID, glass: { blur: 20, tint: '#000000', opacity: 0.5, filter: 'x' } } })", 'glass holds only blur, tint and opacity'],
+    ["await $.theme.set({ backdrop: { scene: ID, glass: { ...G2 } } })", 'glass holds only blur, tint and opacity'],
+    ["await $.theme.set({ backdrop: { scene: ID, glass: make() } })", 'gives glass something the scan cannot read'],
+    ["const g = { blur: 1, tint: e.args, opacity: 1 }\n    await $.theme.set({ backdrop: { scene: ID, glass: g } })", 'gives glass something the scan cannot read'],
+    ["const t = { glass: { blur: 1, tint: e.args, opacity: 1 } }\n    await $.theme.set({ backdrop: { scene: ID, glass: t.glass } })", 'gives glass a tint that is not a colour'],
+    ["const t = THEMES[0]\n    t.glass = { blur: 1, tint: '#000000', opacity: 1 }", 'changes glass after it is written'],
+    ["const t = THEMES[0]\n    t.glass.tint += 'x'", 'changes glass after it is written'],
+    ["const t = { 'glass': x }", 'names glass as a quoted key'],
+    ["const t = { ['glass']: x }", 'names glass as a quoted key'],
+    ["GL.tint = 'x'\n    await $.theme.set({ backdrop: { scene: ID, glass: GL } })", 'uses GL other than where the engine is given it'],
+  ];
+  for (const [body, finding] of bad) has(scanTheme(extra(handler(body, top))), finding);
 });

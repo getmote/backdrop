@@ -832,6 +832,62 @@ function scanScenes(path, lx, ctx) {
     if (o >= 0) checkLook(o, 'top', n, sink);
     else if (valueKind(a.at, a.at + a.text.length) !== 'id') out.push(`${path}:${n} passes ${sink} something the scan cannot read; write the backdrop out ({ backdrop: { scene: 'my-theme', glass } })`);
   }
+  // Glass reaches the engine as written: blur and opacity plain numbers (opacity 0 to 1), tint a #rrggbb colour.
+  // Every glass key is checked where it is written: its value is an object written out (inline, or a top-level const
+  // that is then never changed), a TypeScript type, or x.glass read from an object whose glass was checked the same
+  // way. Nothing may assign to .glass afterwards, and glass is never a quoted or computed key.
+  const glassSeen = new Set();
+  const glassObject = (open, n) => {
+    if (glassSeen.has(open)) return;
+    glassSeen.add(open);
+    const keys = new Set();
+    for (const part of listParts(bare, open)) {
+      const t = part.text.trim(), at = part.at + part.text.length - part.text.trimStart().length;
+      if (!t) continue;
+      const kv = /^([A-Za-z_$][\w$]*)\s*:\s*/.exec(t);
+      if (!kv || !['blur', 'tint', 'opacity'].includes(kv[1]) || keys.has(kv[1])) {
+        out.push(`${path}:${n} gives glass ${t.slice(0, 30)}; glass holds only blur, tint and opacity, written out`);
+        continue;
+      }
+      keys.add(kv[1]);
+      const v = t.slice(kv[0].length), vat = at + kv[0].length;
+      if (kv[1] === 'tint') {
+        const lit = lits.find((x) => x.lit.start === vat);
+        if (!lit || lit.lit.end !== vat + v.length || lit.lit.subst || !/^#[0-9a-f]{6}$/i.test(lit.text)) out.push(`${path}:${n} gives glass a tint that is not a colour written out; write it '#rrggbb'`);
+      } else if (!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(v) || (kv[1] === 'opacity' && Number(v) > 1)) {
+        out.push(`${path}:${n} gives glass ${kv[1]} ${v.slice(0, 20)}; ${kv[1]} is a plain number${kv[1] === 'opacity' ? ' from 0 to 1' : ''}`);
+      }
+    }
+  };
+  const typeName = (name) => new RegExp(`(?<![\\w$.])(?:type|interface)\\s+${esc(name)}(?![\\w$])`).test(bare)
+    && !new RegExp(`(?<![\\w$.])(?:const|let|var|function|class|enum)\\s+${esc(name)}(?![\\w$])`).test(bare);
+  for (const m of bare.matchAll(/(?<=[{,]\s*)glass\s*(?:(\?)?\s*:|(?=[,}]))/g)) {
+    const n = atB(m.index);
+    const open = enclosing(bare, m.index, '{');
+    if (open < 0) continue;
+    let p = open - 1;
+    while (p >= 0 && /\s/.test(bare[p])) p--;
+    if (bare[p] === '$' || bare[p] === '>' || bare[p] === '}' || (bare[p] === '=' && p === open - 1 && /[\w$]/.test(bare[p - 1] ?? ''))) continue;
+    const close = match(bare, open, 1);
+    if (/^\s*=(?![=>])/.test(bare.slice(close + 1, close + 8))) continue; // a destructuring pattern reads, it gives nothing
+    if (m[1]) continue; // glass?: is only ever a type
+    const vs = m[0].endsWith(':') ? m.index + m[0].length : m.index;
+    const ve = exprEnd(vs), expr = bare.slice(vs, ve).trim();
+    if (/^[A-Za-z_$][\w$]*\s*(?:\?\.|\.)\s*glass$/.test(expr)) continue;
+    if (IDENT.test(expr) && typeName(expr)) continue;
+    const o = resolveObject(vs, ve);
+    if (o < 0) out.push(`${path}:${n} gives glass something the scan cannot read; write it out (glass: { blur: 20, tint: '#05070A', opacity: 0.56 })`);
+    else glassObject(o, n);
+  }
+  for (const m of bare.matchAll(/(?:\?\.|\.)\s*glass\s*(?:\??\.\s*[A-Za-z_$][\w$]*\s*)?(?:\*\*|<<|>>>?|&&|\|\||\?\?|[-+*/%&|^])?=(?![=>])/g)) {
+    out.push(`${path}:${atB(m.index)} changes glass after it is written; glass is written out once and passed as it is`);
+  }
+  for (const info of lits) {
+    if (info.text !== 'glass') continue;
+    const rest = bare.slice(info.lit.end, info.lit.end + 20);
+    if (/^\s*(?:\]\s*)?:/.test(rest)) out.push(`${path}:${atB(info.lit.start)} names glass as a quoted key; write glass as a plain key`);
+  }
+
   // An object is checked where it is declared, so it may appear only there and where the engine is given it:
   // LOOK.backdrop.scene = built, an export, or any other use could change it after the check.
   for (const name of objectConsts) {
@@ -839,7 +895,7 @@ function scanScenes(path, lx, ctx) {
       const before = bare.slice(Math.max(0, m.index - 80), m.index), after = bare.slice(m.index + name.length, m.index + name.length + 12);
       if (/(?<![\w$.])const\s+$/.test(before) && !/(?<![\w$.])export\s+const\s+$/.test(before)) continue;
       if (/\$\s*\??\.\s*(?:theme\s*\??\.\s*set|ui\s*\??\.\s*backdrop)\s*(?:\?\.\s*)?\(\s*$/.test(before) && /^\s*\)/.test(after)) continue;
-      if (/(?<![\w$.])backdrop\s*:\s*$/.test(before) && /^\s*[,}]/.test(after)) continue;
+      if (/(?<![\w$.])(?:backdrop|glass)\s*:\s*$/.test(before) && /^\s*[,}]/.test(after)) continue;
       out.push(`${path}:${atB(m.index)} uses ${name} other than where the engine is given it; a backdrop object is only declared and passed`);
     }
   }
