@@ -1,0 +1,74 @@
+# The merge gate: the one check branch protection requires (the job named gate). docs/ci.md explains it.
+#
+# It runs on pull_request_target, so GitHub takes this file from the base branch, never from the pull request, and
+# it runs only the base branch's own scripts. The pull request is fetched into a separate bare repo and read there as
+# git objects: nothing from it is checked out, installed, imported or run, and its own .gitattributes does nothing.
+# Theme repos named in entries are cloned as data too. Read-only token, no secrets, no cache, no artifacts.
+# Event values reach the shell only through env, quoted. The pull request's data lives in $RUNNER_TEMP/pr.git.
+name: gate
+on:
+  pull_request_target:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read # to check out the base branch; nothing else
+    steps:
+      # No ref: on pull_request_target this is the base branch's commit. Trusted code, in its own folder.
+      - name: Check out the base branch
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          path: base
+          persist-credentials: false
+      # No cache: a cache this job restores could have been written by something else.
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+      - name: Fetch the pull request as data
+        env:
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$PR_NUMBER" =~ ^[0-9]+$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "unexpected event values"; exit 1; }
+          base_sha="$(git -C base rev-parse HEAD)"
+          git init -q --bare "$RUNNER_TEMP/pr.git"
+          git -C "$RUNNER_TEMP/pr.git" fetch -q --no-tags "https://github.com/$REPO.git" "+$base_sha:refs/gate/base" "+refs/pull/$PR_NUMBER/head:refs/gate/head"
+          got="$(git -C "$RUNNER_TEMP/pr.git" rev-parse refs/gate/head)"
+          if [ "$got" != "$HEAD_SHA" ]; then
+            echo "The pull request moved to $got while this ran (expected $HEAD_SHA). The run for the newer commit decides."
+            exit 1
+          fi
+      - name: Paths, ownership and files
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          AUTHOR_ID: ${{ github.event.pull_request.user.id }}
+        run: >-
+          node base/scripts/check-pr.mjs --repo "$RUNNER_TEMP/pr.git" --base refs/gate/base --head refs/gate/head
+          --author "$AUTHOR" --author-id "$AUTHOR_ID" --maintainers base/MAINTAINERS
+      - name: Count changed theme entries
+        id: themes
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          n="$(node base/scripts/check-themes.mjs --repo "$RUNNER_TEMP/pr.git" --base refs/gate/base --head refs/gate/head --count)"
+          [[ "$n" =~ ^[0-9]+$ ]] || { echo "unexpected count: $n"; exit 1; }
+          echo "count=$n" >> "$GITHUB_OUTPUT"
+      - name: Install Claude Code (for claude plugin validate)
+        if: ${{ !cancelled() && steps.themes.outputs.count != '' && steps.themes.outputs.count != '0' }}
+        run: npm install -g @anthropic-ai/claude-code@2.1.150
+      - name: Theme repos
+        if: ${{ !cancelled() && steps.themes.outputs.count != '' && steps.themes.outputs.count != '0' }}
+        env:
+          AUTHOR_ID: ${{ github.event.pull_request.user.id }}
+        run: >-
+          node base/scripts/check-themes.mjs --repo "$RUNNER_TEMP/pr.git" --base refs/gate/base --head refs/gate/head
+          --author-id "$AUTHOR_ID" --maintainers base/MAINTAINERS

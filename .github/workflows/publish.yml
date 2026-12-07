@@ -13,15 +13,18 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The deploy key lives in this environment's secrets, which only jobs naming it can read, and the environment only
+    # lets main deploy (docs/ci.md, the settings checklist). No other workflow names it.
+    environment: publish
     steps:
       # Checked out with the publish deploy key, so the push below may bypass the rules on main
       # (pull requests and passing checks) that every other push must follow.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: main
           fetch-depth: 0
           ssh-key: ${{ secrets.PUBLISH_DEPLOY_KEY }}
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
       - name: Build index.json and marketplace.json
