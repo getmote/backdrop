@@ -175,7 +175,8 @@ the thing, or say so in the pull request.
   itself reaches the engine only as `<Svg source={SCENE} />`. `source` is never a key in an object.
 - Property names are written out (`x.name`). A computed key (`x[k]`) is a whole number, a plain string naming an
   allowed property, or arithmetic on a `for (let i = 0; ...)` counter.
-- `on(...)` keeps its name, and each event name is a plain string.
+- `on(...)` keeps its name, each event name is a plain string, and each handler is written inline with `$` as its
+  first parameter: `on('session.start', async ($, e, next) => ...)`.
 - Imports are relative (`./scene`) or from `claude-code`. No other packages, no `require`, no `import(...)`.
 - Readable source: no line of code over 500 characters, strings closed on the line they open, no escapes outside
   strings. Long SVG belongs inside a string or template literal, where line length does not count.
