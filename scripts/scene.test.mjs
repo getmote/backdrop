@@ -108,6 +108,54 @@ test('only a const set to the scene literal reaches <Svg source>', () => {
   has(scanTheme(theme(sceneFile(svg()), draw(`return <Svg source="${svg('<script>x</script>').replace(/"/g, "'")}" />`))), 'uses <script>');
 });
 
+// Ways to hand <Svg> something other than the checked literal under the scene's name.
+const NOT_BOUND = 'SCENE, which is not a const set to the scene literal';
+test('probe: the initializer goes on after the scene literal', () => {
+  has(scanTheme(theme(`export const SCENE = \`${svg()}\` && make()\n`)), NOT_BOUND);
+  has(scanTheme(theme(`export const SCENE = \`${svg()}\` ? make() : 0\n`)), NOT_BOUND);
+  has(scanTheme(theme(`export const SCENE = \`${svg()}\`\n  || make()\n`)), NOT_BOUND);
+  assert.deepEqual(scanTheme(theme(`export const SCENE = \`${svg()}\`;\nexport const N = 1\n`)), []);
+  assert.deepEqual(scanTheme(theme(`export const SCENE = \`${svg()}\`\nexport const N = 1\n`)), []);
+});
+
+test('probe: a decoy scene in a nested scope, or one not exported', () => {
+  has(scanTheme(theme(`function f() {\n  const SCENE = '${svg()}'\n}\nexport const SCENE = make()\n`)), NOT_BOUND);
+  has(scanTheme(theme(`const SCENE = '${svg()}'\nexport { SCENE }\n`)), NOT_BOUND);
+});
+
+test('probe: an import written in a string, or a default or namespace import', () => {
+  const draw = (imp) => DRAW.replace("import { SCENE } from './scene'", imp);
+  const evil = { path: 'hooks/evil.ts', text: 'export default make()\n' };
+  has(scanTheme([...theme(sceneFile(svg()), draw("const note = \"import { SCENE } from './scene'\"\nimport SCENE from './evil'")), evil]), NOT_BOUND);
+  has(scanTheme([...theme(sceneFile(svg()), draw("import * as SCENE from './evil'")), evil]), NOT_BOUND);
+  has(scanTheme([...theme(sceneFile(svg()), draw("import { SCENE } from './scene'\nimport { make as SCENE } from './evil'")), evil]), NOT_BOUND);
+});
+
+test('probe: two files answer one import', () => {
+  has(scanTheme([...theme(sceneFile(svg())), { path: 'hooks/scene.tsx', text: 'export const SCENE = make()\n' }]), 'which more than one file could be');
+});
+
+test('probe: shadows of the scene name', () => {
+  const draw = (line) => DRAW.replace('return <Svg source={SCENE} alt="A scene" />', line);
+  has(scanTheme(theme(sceneFile(svg()), draw('const o = { draw(SCENE) { return <Svg source={SCENE} /> } }\n    return o.draw(make())'))), 'bound again');
+  has(scanTheme(theme(sceneFile(svg()), draw('const f = (SCENE = make()) => <Svg source={SCENE} />\n    return f()'))), 'bound again');
+  has(scanTheme(theme(sceneFile(svg()), draw('const f = (a: Array<(x: number) => void>, SCENE: string): unknown => <Svg source={SCENE} />\n    return f([], make())'))), 'bound again');
+  has(scanTheme(theme(sceneFile(svg()), draw('function f(SCENE) {\n      return <Svg source={SCENE} />\n    }\n    return f(make())'))), 'bound again');
+  has(scanTheme(theme(sceneFile(svg()), draw('try { x() } catch (SCENE) { return <Svg source={SCENE} /> }\n    return null'))), 'bound again');
+  // Using the name is not binding it.
+  assert.deepEqual(scanTheme(theme(sceneFile(svg()), draw("if (e.props.scene !== SCENE) return next(e)\n    return <Svg source={SCENE} alt=\"A scene\" />"))), []);
+});
+
+test('Shader names one module file, written out', () => {
+  const draw = (line) => DRAW.replace('    const { Svg } = $.ui.resolve(e)\n    return <Svg source={SCENE} alt="A scene" />', `    const { Svg, Shader } = $.ui.resolve(e)\n    ${line}`);
+  const mod = { path: 'hooks/scenes/sea/scene.ts', text: 'export const x = 1\n' };
+  assert.deepEqual(scanTheme([...theme(sceneFile(svg()), draw('return <Shader module="./scenes/sea/scene.ts"><Svg source={SCENE} /></Shader>')), mod]), []);
+  has(scanTheme([...theme(sceneFile(svg()), draw('return <Shader module={m}><Svg source={SCENE} /></Shader>')), mod]), 'draws <Shader> without module');
+  has(scanTheme([...theme(sceneFile(svg()), draw('return <Shader module="../../x.ts"><Svg source={SCENE} /></Shader>')), mod]), 'draws <Shader> without module');
+  has(scanTheme([...theme(sceneFile(svg()), draw('return <Shader module="./scenes/none.ts"><Svg source={SCENE} /></Shader>')), mod]), 'draws <Shader> without module');
+  has(scanTheme([...theme(sceneFile(svg()), draw('return h(Shader, { module: m })')), mod]), 'uses Shader other than as a JSX tag');
+});
+
 test('Svg is drawn by name, as JSX, from $.ui.resolve taken apart by name', () => {
   const draw = (lines) => DRAW.replace('    const { Svg } = $.ui.resolve(e)\n    return <Svg source={SCENE} alt="A scene" />', lines);
   has(scanTheme(theme(sceneFile(svg()), draw('    const ui = $.ui.resolve(e)\n    return <ui.Svg source={x} />'))), 'uses $.ui.resolve without naming its parts');
@@ -115,7 +163,7 @@ test('Svg is drawn by name, as JSX, from $.ui.resolve taken apart by name', () =
   has(scanTheme(theme(sceneFile(svg()), draw('    const { Svg: S } = $.ui.resolve(e)\n    return <S source={x} />'))), 'renames or reshapes what $.ui.resolve gives');
   has(scanTheme(theme(sceneFile(svg()), draw("    const { ['Svg']: S } = $.ui.resolve(e)\n    return <S source={x} />"))), 'renames or reshapes');
   has(scanTheme(theme(sceneFile(svg()), draw('    const { Markdown } = $.ui.resolve(e)\n    return <Markdown text={x} />'))), 'takes Markdown from $.ui.resolve');
-  has(scanTheme(theme(sceneFile(svg()), draw('    const { Svg } = $.ui.resolve(e)\n    const S = Svg\n    return <S source={x} />'))), 'uses Svg other than as <Svg source={SCENE} />');
+  has(scanTheme(theme(sceneFile(svg()), draw('    const { Svg } = $.ui.resolve(e)\n    const S = Svg\n    return <S source={x} />'))), 'uses Svg other than as a JSX tag');
   has(scanTheme(theme(sceneFile(svg()), draw('    const { Svg } = $.ui.resolve(e)\n    return h(Svg, { source: x })'))), 'uses Svg other than as');
   has(scanTheme(theme(sceneFile(svg()), draw('    const { Svg } = $.ui.resolve(e)\n    return <Svg source={SCENE}>{x}</Svg>'))), 'draws <Svg> with children');
 });

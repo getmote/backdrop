@@ -26,6 +26,8 @@ const ELEMENTS = new Set([
   'animate', 'animateTransform', 'animateMotion', 'set', 'mpath',
 ]);
 const SMIL = new Set(['animate', 'animateTransform', 'animateMotion', 'set']);
+// HTML integration points: inside them an HTML parser reads tags as HTML, where XML reads them as SVG.
+const TEXT_ONLY = new Set(['title', 'desc', 'metadata']);
 const WHY = {
   script: 'runs code',
   foreignObject: 'holds HTML',
@@ -143,7 +145,7 @@ function checkAttrs(el, attrs, add) {
     if (lname === 'xml:base') { add(`${where} sets a base address, which a scene may not use`); continue; }
     if (prefix && !PREFIXED.has(lname)) add(`${where} is a prefixed attribute; a scene uses plain SVG attributes, xlink:href and xml:space`);
     if (local.startsWith('on')) add(`${where} is an event handler, which a scene may not use`);
-    if (local === 'href' || local === 'src') {
+    if (local === 'href' || local === 'src' || local === 'srcset') {
       const ok = ID_REF.test(val) || (el === 'image' && DATA_PICTURE.test(val));
       if (!ok && el === 'image') add(`${where} must be a picture held in the scene (data:image/png, jpeg, gif or webp, in base64), not ${short(val, 40)}`);
       else if (!ok) add(`${where}="${short(val, 40)}" points outside the scene; it may only name an element in it, like #glow`);
@@ -196,6 +198,7 @@ export function checkSvg(text) {
     if (lt > i) textRun(text.slice(i, lt));
     i = lt;
     if (text.startsWith('<!--', i)) {
+      if (top() === 'style') add('has a comment (<!--) inside <style>; use /* */ in CSS');
       const end = text.indexOf('-->', i + 4);
       if (end < 0) { add('has a comment that does not close'); break; }
       const body = text.slice(i + 4, end);
@@ -243,6 +246,8 @@ export function checkSvg(text) {
     if (!nm || NAME.lastIndex - nm[0].length !== i + 1) { add('has a < that does not open a tag; write it as &lt;'); i++; continue; }
     const el = nm[0];
     if (top() === 'style') add(`has markup (<${short(el, 30)}>) inside <style>`);
+    // An HTML parser reads markup inside these as HTML, so they hold text only.
+    if (TEXT_ONLY.has(top())) add(`has markup (<${short(el, 30)}>) inside <${top()}>, which holds text only`);
     if (closed) add('has markup after the root <svg> closes');
     if (!rooted) { rooted = true; if (el !== 'svg') add(`starts with <${short(el, 30)}>; a scene is one <svg>`); }
     if (!ELEMENTS.has(el)) add(`uses <${short(el, 30)}>${WHY[el] ? `, which ${WHY[el]}` : ''}; a scene may only use SVG drawing elements`);

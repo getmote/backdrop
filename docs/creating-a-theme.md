@@ -178,8 +178,9 @@ the thing, or say so in the pull request.
 - None of these property names: `.http`, `.https`, `.process`, `.fs`, `.env`, `.spawn`, `.shell`, `.net`,
   `.socket`, `.mcp`, `.permission`, `.permissions`, `.clipboard`.
 - The scene follows [the scene rules](#the-scene): one plain literal, drawn as `<Svg source={SCENE} />`, with
-  `const { Svg } = $.ui.resolve(e)` (parts taken by name: `Svg`, `Shader`, `Box`, `Text`, `Button`). Any `.svg`
-  file in the repo is checked the same way.
+  `const { Svg } = $.ui.resolve(e)` (parts taken by name: `Svg`, `Shader`, `Box`, `Text`, `Button`). `Svg` and
+  `Shader` are written as JSX tags, and `<Shader module="./scenes/x.ts">` names one code file in your theme. Markup
+  such as `<svg>` or `<img>` is never written as JSX. Any `.svg` file in the repo is checked the same way.
 
 **Files:**
 

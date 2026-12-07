@@ -265,10 +265,12 @@ export function sceneContext(files) {
       const scene = /<svg/i.test(text);
       const a = around(lx.bare, lit);
       const info = { lit, text, scene, a, bad: cooked.find((c) => c.bad)?.bad ?? null, problem: scene ? notPlain(lit, a) : null };
-      if (scene && a.prev === '=' && !/[=!<>+\-*/%&|^?]/.test(a.before)) {
+      // A scene const: `const NAME = <literal>` at the top of the module, the literal ending the initializer.
+      const ends = ['', ';', ','].includes(a.next) || (/^[ \t]*\r?\n/.test(lx.bare.slice(lit.end)) && /[\w$]/.test(a.next));
+      if (scene && ends && a.prev === '=' && !/[=!<>+\-*/%&|^?]/.test(a.before) && depth(lx.bare, lit.start) === 0) {
         const head = lx.bare.slice(Math.max(0, lit.start - 300), lit.start);
-        const m = /(?:^|[^\w$.])const\s+([A-Za-z_$][\w$]*)\s*(?::[^=;]*)?=\s*$/.exec(head);
-        if (m) own.set(m[1], lit.start);
+        const m = /(?:^|[^\w$.])(export\s+)?const\s+([A-Za-z_$][\w$]*)\s*(?::[^=;]*)?=\s*$/.exec(head);
+        if (m) own.set(m[2], { at: lit.start, exported: !!m[1] });
       }
       return info;
     });
@@ -287,16 +289,64 @@ const near = (from, spec) => {
   return parts.join('/');
 };
 
-/** True when name is bound again in the file other than at `at` (a declaration, a parameter, a destructuring). */
+/** How deep in brackets ({ ( [) an index of bare sits; 0 is the top of the module. */
+function depth(bare, at) {
+  let d = 0;
+  for (let k = 0; k < at; k++) {
+    const c = bare[k];
+    if (c === '{' || c === '(' || c === '[') d++;
+    else if (c === '}' || c === ')' || c === ']') d--;
+  }
+  return d;
+}
+
+/** The index of the bracket that matches the one at `at` in bare, searching forward (dir 1) or back (dir -1). */
+function match(bare, at, dir) {
+  const [o, c] = dir > 0 ? [bare[at], { '(': ')', '{': '}', '[': ']' }[bare[at]]] : [bare[at], { ')': '(', '}': '{', ']': '[' }[bare[at]]];
+  let d = 0;
+  for (let k = at; k >= 0 && k < bare.length; k += dir) {
+    if (bare[k] === o) d++;
+    else if (bare[k] === c && --d === 0) return k;
+  }
+  return -1;
+}
+
+const NOT_PARAMS = new Set(['if', 'for', 'while', 'switch', 'with', 'return', 'typeof', 'await', 'yield', 'void', 'new', 'in', 'of', 'delete']);
+
+/**
+ * True when name is bound again in the file other than at `at` (the scene const): a declaration, a destructuring,
+ * an assignment or default, or a parameter of an arrow, a function, a method or a catch.
+ */
 function rebound(bare, name, at) {
   const id = `(?<![\\w$.])${name.replace(/\$/g, '\\$')}(?![\\w$])`;
+  const named = new RegExp(id);
   for (const m of bare.matchAll(new RegExp(`(?:const|let|var|function|class)\\s+${id}`, 'g'))) {
     if (at < 0 || !bare.slice(m.index, at).match(/^(?:const|let|var)\s+\S+\s*(?::[^=;]*)?=\s*$/)) return true;
   }
   if (new RegExp(`(?:const|let|var)\\s*[{[][^;=]*${id}`).test(bare)) return true;
-  if (new RegExp(`${id}\\s*=>`).test(bare)) return true;
-  const lists = [/\(([^()]*)\)\s*(?::[^=;{()]*)?=>/g, /function\b[^(]*\(([^()]*)\)/g, /catch\s*\(([^()]*)\)/g];
-  for (const re of lists) for (const m of bare.matchAll(re)) if (new RegExp(id).test(m[1])) return true;
+  for (const m of bare.matchAll(new RegExp(`${id}\\s*(?:=(?![=>])|=>)`, 'g'))) {
+    if (at < 0 || m.index > at || !/^[^;\n]*$/.test(bare.slice(m.index, at))) return true;
+  }
+  // Parameter lists: before each =>, and after function, a method name or catch when a body follows.
+  for (const m of bare.matchAll(/=>/g)) {
+    let k = m.index - 1;
+    while (k >= 0 && /\s/.test(bare[k])) k--;
+    if (bare[k] !== ')') {
+      const colon = bare.lastIndexOf(':', k), close = bare.lastIndexOf(')', k);
+      if (colon < 0 || close < 0 || close > colon) continue; // a single bare parameter is caught above
+      k = close;
+    }
+    const open = match(bare, k, -1);
+    if (open >= 0 && named.test(bare.slice(open, k))) return true;
+  }
+  for (const m of bare.matchAll(/([\w$]+)\s*\(/g)) {
+    if (NOT_PARAMS.has(m[1])) continue;
+    const open = m.index + m[0].length - 1, close = match(bare, open, 1);
+    if (close < 0) continue;
+    const body = /^\s*(?::[^{;=]*)?\{/.test(bare.slice(close + 1, close + 200));
+    const kind = m[1] === 'function' || m[1] === 'catch' || /function\s+$/.test(bare.slice(Math.max(0, m.index - 12), m.index));
+    if ((body || kind) && named.test(bare.slice(open, close))) return true;
+  }
   return false;
 }
 
@@ -332,31 +382,52 @@ function scanScenes(path, lx, ctx) {
       else if (!RESOLVED.includes(part)) out.push(`${path}:${atB(m.index)} takes ${part} from $.ui.resolve; themes draw with ${RESOLVED.join(', ')}`);
     }
   }
-  // Svg is only ever drawn as <Svg source={NAME} ... />, with NAME a const set to the scene literal.
-  for (const m of bare.matchAll(/(?<![\w$])Svg(?![\w$])/g)) {
+  // Svg and Shader are only ever drawn as JSX tags: <Svg source={NAME} ... /> and <Shader module="./x.ts">.
+  for (const m of bare.matchAll(/(?<![\w$])(Svg|Shader)(?![\w$])/g)) {
     const lead = bare.slice(Math.max(0, m.index - 3), m.index);
     if (/<\s*$/.test(lead) || /<\/\s*$/.test(lead) || allowSvg.some(([s, e]) => m.index > s && m.index < e)) continue;
-    out.push(`${path}:${atB(m.index)} uses Svg other than as <Svg source={SCENE} />; draw the scene that way so it can be checked`);
+    out.push(`${path}:${atB(m.index)} uses ${m[1]} other than as a JSX tag (<Svg source={SCENE} />); draw it that way so it can be checked`);
   }
-  const imports = new Map();
-  for (const m of plain.matchAll(/import\s*\{([^}]*)\}\s*from\s*(['"])(\.{1,2}\/[^'"\n]+)\2/g)) {
-    for (const part of m[1].split(',').map((s) => s.trim()).filter(Boolean)) {
-      const p = /^([A-Za-z_$][\w$]*)(?:\s+as\s+([A-Za-z_$][\w$]*))?$/.exec(part);
-      if (p) imports.set(p[2] ?? p[1], { name: p[1], spec: m[3] });
+  const litAt = (v) => (ctx.lits.get(path) ?? []).find((x) => x.lit.start >= v && x.lit.start <= v + 2);
+  // Imports read from code (bare), so an import written inside a string is not one. Each binding is listed, with
+  // its kind, so a default or namespace import of a name is never taken for the scene.
+  const imports = [];
+  for (const m of bare.matchAll(/(?<![\w$.])import(?!\s*\()(\s+type\b)?([^;'"`]*?)\bfrom\s*(?=['"])/g)) {
+    const lit = litAt(m.index + m[0].length);
+    const spec = lit ? lit.text : '';
+    const clause = m[2];
+    if (m[1]) continue; // import type: no value
+    const braces = /\{([^}]*)\}/.exec(clause);
+    for (const part of (braces ? braces[1] : '').split(',').map((s) => s.trim()).filter(Boolean)) {
+      const p = /^(?:type\s+)?([A-Za-z_$][\w$]*)(?:\s+as\s+([A-Za-z_$][\w$]*))?$/.exec(part);
+      if (p && !/^type\s/.test(part)) imports.push({ local: p[2] ?? p[1], name: p[1], spec, kind: 'named' });
     }
+    const rest = clause.replace(/\{[^}]*\}/, '');
+    for (const p of rest.matchAll(/\*\s*as\s+([A-Za-z_$][\w$]*)/g)) imports.push({ local: p[1], spec, kind: 'namespace' });
+    const def = /^\s*([A-Za-z_$][\w$]*)/.exec(rest);
+    if (def) imports.push({ local: def[1], spec, kind: 'default' });
   }
-  const fileOf = (spec) => {
-    const base = near(path, spec);
-    return [base, ...['.ts', '.tsx', '.js', '.jsx', '.mjs', '.mts'].map((x) => base + x), `${base}/index.ts`].find((p) => ctx.consts.has(p));
+  const filesOf = (spec) => {
+    const b = near(path, spec);
+    return [b, ...['.ts', '.tsx', '.js', '.jsx', '.mjs', '.mts', '.cjs', '.cts'].map((x) => b + x), ...['ts', 'tsx', 'js', 'jsx'].map((x) => `${b}/index.${x}`)]
+      .filter((p) => ctx.lexed.has(p));
   };
+  for (const m of bare.matchAll(/<\s*Shader(?![\w$])/g)) {
+    const tag = bare.slice(m.index, bare.indexOf('>', m.index) + 1);
+    const mod = /(?<![\w$-])module\s*=\s*(?=["'])/.exec(tag);
+    const lit = mod && litAt(m.index + mod.index + mod[0].length);
+    const spec = lit ? lit.text : '';
+    const ok = /^\.\/(?!.*\.\.)[\w./-]+\.(?:[cm]?[jt]sx?)$/.test(spec) && filesOf(spec).length === 1 && !/\{\s*\.\.\./.test(tag);
+    if (!ok) out.push(`${path}:${atB(m.index)} draws <Shader> without module="./..." naming one code file in the theme; write the path out`);
+  }
   for (const m of bare.matchAll(/<\s*Svg(?![\w$])/g)) {
     const n = atB(m.index);
-    let k = m.index + m[0].length, depth = 0;
+    let k = m.index + m[0].length, dd = 0;
     for (; k < bare.length; k++) {
       const ch = bare[k];
-      if (ch === '{') depth++;
-      else if (ch === '}') depth--;
-      else if (ch === '>' && depth === 0) break;
+      if (ch === '{') dd++;
+      else if (ch === '}') dd--;
+      else if (ch === '>' && dd === 0) break;
     }
     const tag = bare.slice(m.index, k + 1);
     if (!tag.endsWith('/>')) { out.push(`${path}:${n} draws <Svg> with children; write <Svg source={SCENE} ... />`); continue; }
@@ -372,17 +443,22 @@ function scanScenes(path, lx, ctx) {
       else if (/^(["'`])\s*\1$/.test(inner)) name = '';
     } else if (bare[v] === '"' || bare[v] === "'") name = '';
     if (name === '') {
-      const lit = (ctx.lits.get(path) ?? []).find((x) => x.lit.start >= v && x.lit.start <= v + 2);
+      const lit = litAt(v);
       if (!lit || !lit.scene) out.push(`${path}:${n} passes <Svg> a source that is not the scene`);
       continue;
     }
     if (name === null) { out.push(`${path}:${n} passes <Svg> a source that is worked out at run time; ${SCENE_RULE} (source={SCENE}, with const SCENE = \`<svg ...\`)`); continue; }
     const own = ctx.consts.get(path)?.get(name);
-    const imp = imports.get(name);
-    const there = imp && fileOf(imp.spec);
-    const bound = own !== undefined || (there && ctx.consts.get(there).has(imp.name));
+    const imps = imports.filter((x) => x.local === name);
+    let bound = false;
+    if (own && !imps.length) bound = true;
+    else if (!own && imps.length === 1 && imps[0].kind === 'named') {
+      const there = filesOf(imps[0].spec);
+      if (there.length > 1) { out.push(`${path}:${n} imports ${name} from ${imps[0].spec}, which more than one file could be (${there.join(', ')}); keep one`); continue; }
+      bound = there.length === 1 && !!ctx.consts.get(there[0]).get(imps[0].name)?.exported;
+    }
     if (!bound) { out.push(`${path}:${n} passes <Svg> ${name}, which is not a const set to the scene literal; ${SCENE_RULE}`); continue; }
-    if (rebound(bare, name, own ?? -1)) out.push(`${path}:${n} passes <Svg> ${name}, but ${name} is bound again in this file; give the scene one name`);
+    if (rebound(bare, name, own ? own.at : -1)) out.push(`${path}:${n} passes <Svg> ${name}, but ${name} is bound again in this file; give the scene one name`);
   }
   return out;
 }

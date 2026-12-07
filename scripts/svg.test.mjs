@@ -207,3 +207,13 @@ test('the scene is well formed, so XML and HTML read it the same way', () => {
   has(checkSvg('hi' + wrap('')), 'text before the root');
   has(bad('<rect fill="\u0001"/>'), 'control character');
 });
+
+test('title, desc and metadata hold text only, and <style> holds no XML comment', () => {
+  has(bad('<desc><style><!-- @import "//x.dev/a.css"; --></style></desc>'), 'inside <desc>, which holds text only');
+  has(bad('<desc><style><!-- @import "//x.dev/a.css"; --></style></desc>'), 'comment (<!--) inside <style>');
+  has(bad('<desc><image srcset="//x.dev/a 1x"/></desc>'), 'inside <desc>');
+  has(bad('<image srcset="//x.dev/a 1x"/>'), '<image srcset> must be a picture held in the scene');
+  has(bad('<title><rect/></title>'), 'inside <title>');
+  has(bad('<metadata><g/></metadata>'), 'inside <metadata>');
+  has(bad('<style><!-- .a{} --></style>'), 'comment (<!--) inside <style>');
+});
