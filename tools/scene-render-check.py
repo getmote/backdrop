@@ -182,74 +182,78 @@ def main():
         except Exception as e:  # no browser downloaded
             print(f'scene-render-check: skipped, Chromium did not start ({str(e).splitlines()[0]})')
             return missing
-        # No service_workers='block': Playwright does that with a main-world init script, which the script detector
-        # would see. A scene cannot register one anyway (it runs no script), and every request but the document is
-        # aborted.
-        context = browser.new_context()
-        served = {HOST: (HOST_HTML, 'text/html; charset=utf-8')}
+        version = browser.version
+        try:
+            # No service_workers='block': Playwright does that with a main-world init script, which the script detector
+            # would see. A scene cannot register one anyway (it runs no script), and every request but the document is
+            # aborted.
+            context = browser.new_context()
+            context.set_default_timeout(15_000)  # a stuck page fails the run instead of stalling CI
+            served = {HOST: (HOST_HTML, 'text/html; charset=utf-8')}
 
-        def route(r):
-            hit = served.get(r.request.url.split('#')[0])
-            if hit:
-                r.fulfill(status=200, body=hit[0], headers={'content-type': hit[1], 'cache-control': 'no-store'})
-            else:
-                r.abort()
+            def route(r):
+                hit = served.get(r.request.url.split('#')[0])
+                if hit:
+                    r.fulfill(status=200, body=hit[0], headers={'content-type': hit[1], 'cache-control': 'no-store'})
+                else:
+                    r.abort()
 
-        context.route('**/*', route)
-        doc = Page(context, served)
-        img = Page(context, served)
-        parse = Page(context, served)
+            context.route('**/*', route)
+            doc = Page(context, served)
+            img = Page(context, served)
+            parse = Page(context, served)
 
-        # The detectors first: each control must be caught when opened as a document.
-        t = time.perf_counter()
-        for i, c in enumerate(controls):
-            r = check_document(doc, f'control-{i}', c, args.settle)
-            caught = r['scripts'] > 0 if c['expect'] == 'script' else bool(r['requests'])
-            if not caught:
-                failures.append(f'document {c["name"]}: the harness did not catch it ({r})')
-            ri = check_img(img, c, args.settle)
-            if ri['scripts'] or ri['requests'] or ri['self']:
-                failures.append(f'img {c["name"]}: an image ran a script or made a request ({ri})')
-        timings['controls'] = time.perf_counter() - t
-
-        self_refs = {}
-        for mode in ('img', 'document', 'parse'):
+            # The detectors first: each control must be caught when opened as a document.
             t = time.perf_counter()
-            for i, s in enumerate(scenes):
-                name = f'{mode} {s["name"]}'
-                try:
-                    if mode == 'parse':
-                        r = parse.isolated(f'{PARSE_JS}({json.dumps(s["svg"])})')
-                        if r['parsererror'] or not r['root']:
-                            failures.append(f'{name}: Chromium\'s XML parser does not read it as one <svg> ({r})')
-                        if r['first'] >= 0 or r['notSvg'] or r['headOutsideBody']:
-                            failures.append(f'{name}: the XML and HTML parsers read it differently ({r})')
-                        continue
-                    r = check_img(img, s, args.settle) if mode == 'img' else check_document(doc, i, s, args.settle)
-                except Exception as e:
-                    failures.append(f'{name}: {e}')
-                    continue
-                if r['scripts']:
-                    failures.append(f'{name}: ran {r["scripts"]} script(s)')
-                if r['requests']:
-                    failures.append(f'{name}: made requests {r["requests"]}')
-                if r['events']:
-                    failures.append(f'{name}: console, dialog or error {r["events"]}')
-                if not r['rendered']:
-                    failures.append(f'{name}: did not render ({r["info"]})')
-                if r['self']:
-                    self_refs[name] = r['self']
-            timings[mode] = time.perf_counter() - t
+            for i, c in enumerate(controls):
+                r = check_document(doc, f'control-{i}', c, args.settle)
+                caught = r['scripts'] > 0 if c['expect'] == 'script' else bool(r['requests'])
+                if not caught:
+                    failures.append(f'document {c["name"]}: the harness did not catch it ({r})')
+                ri = check_img(img, c, args.settle)
+                if ri['scripts'] or ri['requests'] or ri['self']:
+                    failures.append(f'img {c["name"]}: an image ran a script or made a request ({ri})')
+            timings['controls'] = time.perf_counter() - t
 
-        # The detectors again at the end: nothing went stale on the way.
-        for i, c in enumerate(controls):
-            r = check_document(doc, f'control-end-{i}', c, args.settle)
-            if not (r['scripts'] > 0 if c['expect'] == 'script' else bool(r['requests'])):
-                failures.append(f'document {c["name"]} (again at the end): not caught')
-        browser.close()
+            self_refs = {}
+            for mode in ('img', 'document', 'parse'):
+                t = time.perf_counter()
+                for i, s in enumerate(scenes):
+                    name = f'{mode} {s["name"]}'
+                    try:
+                        if mode == 'parse':
+                            r = parse.isolated(f'{PARSE_JS}({json.dumps(s["svg"])})')
+                            if r['parsererror'] or not r['root']:
+                                failures.append(f'{name}: Chromium\'s XML parser does not read it as one <svg> ({r})')
+                            if r['first'] >= 0 or r['notSvg'] or r['headOutsideBody']:
+                                failures.append(f'{name}: the XML and HTML parsers read it differently ({r})')
+                            continue
+                        r = check_img(img, s, args.settle) if mode == 'img' else check_document(doc, i, s, args.settle)
+                    except Exception as e:
+                        failures.append(f'{name}: {e}')
+                        continue
+                    if r['scripts']:
+                        failures.append(f'{name}: ran {r["scripts"]} script(s)')
+                    if r['requests']:
+                        failures.append(f'{name}: made requests {r["requests"]}')
+                    if r['events']:
+                        failures.append(f'{name}: console, dialog or error {r["events"]}')
+                    if not r['rendered']:
+                        failures.append(f'{name}: did not render ({r["info"]})')
+                    if r['self']:
+                        self_refs[name] = r['self']
+                timings[mode] = time.perf_counter() - t
+
+            # The detectors again at the end: nothing went stale on the way.
+            for i, c in enumerate(controls):
+                r = check_document(doc, f'control-end-{i}', c, args.settle)
+                if not (r['scripts'] > 0 if c['expect'] == 'script' else bool(r['requests'])):
+                    failures.append(f'document {c["name"]} (again at the end): not caught')
+        finally:
+            browser.close()
 
     total = time.perf_counter() - started
-    print(f'scene-render-check: {len(scenes)} scenes x 3 modes, {len(controls)} controls, Chromium {p.chromium.name}')
+    print(f'scene-render-check: {len(scenes)} scenes x 3 modes, {len(controls)} controls, Chromium {version}')
     print('  ' + ', '.join(f'{k} {v:.1f}s' for k, v in timings.items()) + f'; total {total:.1f}s')
     for name, n in self_refs.items():
         print(f'  note: {name} requested its own document again {n} time(s) (url(#id) or href="#id" resolved against it)')
