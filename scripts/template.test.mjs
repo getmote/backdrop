@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CODE_FILES, literal, matchTemplate, slotProblems, templateFiles, unliteral } from './template.mjs';
-import { scanTheme } from './theme.mjs';
+import { readTree, scanTheme } from './theme.mjs';
 
 // The site's generator (backdrop.dev, src/themeExport/build.ts) is not in this repo, so its output for a few inputs
 // is kept in fixtures/template-parity.json. The live test below compares the two when the site repo sits next to
@@ -58,9 +58,38 @@ test('the template with new slots matches, with every allowed extra file', () =>
   assert.deepEqual(matchTemplate(asFiles(templateFiles(SLOTS))), [], 'extras are optional');
 });
 
-test('CRLF line ends are read as LF', () => {
-  const files = theme().map((f) => ({ ...f, text: f.text.replace(/\n/g, '\r\n') }));
-  assert.deepEqual(matchTemplate(files), []);
+test('a carriage return in a code file is a finding: Windows line ends and lone CRs alike', () => {
+  for (const [name, fn] of [['CRLF', (t) => t.replace(/\n/g, '\r\n')], ['one CRLF', (t) => t.replace('\n', '\r\n')], ['lone CR', (t) => t.replace('\n', '\r')], ['CR at the end', (t) => `${t}\r`]]) {
+    for (const p of CODE_FILES) {
+      const findings = matchTemplate(edit(theme(), p, fn));
+      assert.ok(findings.some((e) => e.startsWith(`${p} has a carriage return (CR)`)), `${name} in ${p}: ${JSON.stringify(findings)}`);
+    }
+  }
+  assert.deepEqual(matchTemplate(edit(theme(), 'README.md', (t) => t.replace(/\n/g, '\r\n'))), [], 'files Claude Code never loads may have any line ends');
+});
+
+test('code files are compared as raw bytes when readTree gives them', () => {
+  const withBytes = (files) => files.map((f) => ({ ...f, bytes: Buffer.from(f.text, 'utf8') }));
+  assert.deepEqual(matchTemplate(withBytes(theme())), []);
+  // A UTF-8 byte order mark in front of the template's own bytes.
+  const bom = withBytes(theme()).map((f) => (f.path === 'hooks/scene.ts' ? { ...f, bytes: Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), f.bytes]) } : f));
+  has(matchTemplate(bom), 'hooks/scene.ts is not the template');
+  // Bytes that differ from the text they were read as still fail.
+  const swapped = withBytes(theme()).map((f) => (f.path === 'hooks/hooks.json' ? { ...f, bytes: Buffer.from(f.text.replace('"', "'"), 'utf8') } : f));
+  has(matchTemplate(swapped), 'hooks/hooks.json is not the template');
+});
+
+test('a theme folder on disk with Windows line ends fails the template check', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'template-crlf-'));
+  try {
+    for (const [p, t] of Object.entries(templateFiles(SLOTS))) {
+      mkdirSync(dirname(join(dir, p)), { recursive: true });
+      writeFileSync(join(dir, p), p === 'hooks/register.tsx' ? t.replace(/\n/g, '\r\n') : t);
+    }
+    has(matchTemplate(readTree(dir)), 'hooks/register.tsx has a carriage return (CR)');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('template output passes the draw-only scan too', () => {

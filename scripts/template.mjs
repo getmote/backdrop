@@ -176,7 +176,6 @@ export function templateFiles(slots) {
   };
 }
 
-const lf = (s) => s.replace(/\r\n/g, '\n');
 const parse = (s) => { try { return JSON.parse(s); } catch { return undefined; } };
 
 /** The slots read back from a theme's files, or { problems } when they cannot be read. */
@@ -235,20 +234,26 @@ function differs(path, got, want) {
 }
 
 /**
- * Findings for a theme that must be the template: files as { path, text, link? }[] (readTree). id, when given, is
- * the theme id from the registry entry. Empty when every code file is exactly what templateFiles writes for the
- * slots read from it, every other file is one the template allows, and the scene passes checkSvg.
+ * Findings for a theme that must be the template: files as { path, text, bytes?, link? }[] (readTree). id, when
+ * given, is the theme id from the registry entry. Empty when every code file is exactly, byte for byte, what
+ * templateFiles writes for the slots read from it, every other file is one the template allows, and the scene passes
+ * checkSvg. Nothing is normalised first: a carriage return anywhere in a code file is a finding.
  */
 export function matchTemplate(files, { id } = {}) {
   const out = [];
   const byPath = new Map();
+  const bytesOf = new Map();
   for (const f of files) {
     if (f.path.startsWith('.github/') && !f.link) continue; // the repo's own CI, never loaded by Claude Code
     if (f.link) { out.push(`${f.path} is a symlink, which a theme may not ship`); continue; }
     if (CODE_FILES.includes(f.path)) {
       // Read as UTF-8, where bytes that are not UTF-8 all become U+FFFD: refusing it keeps the compare byte for byte.
       if (f.text.includes('\uFFFD')) out.push(`${f.path} holds bytes that are not UTF-8, or U+FFFD`);
-      byPath.set(f.path, lf(f.text));
+      // The template writes LF only. A CR (a Windows line end, or a lone CR, which JavaScript also reads as a line
+      // end) is refused outright rather than rewritten before the compare.
+      if (f.text.includes('\r')) out.push(`${f.path} has a carriage return (CR); a theme's code files use LF line ends only`);
+      byPath.set(f.path, f.text);
+      if (f.bytes) bytesOf.set(f.path, f.bytes);
     } else if (!OTHER_FILES.includes(f.path)) {
       out.push(`${f.path} is not part of the template; a community theme carries only ${[...CODE_FILES, ...OTHER_FILES].join(', ')} (and .github/)`);
     }
@@ -266,7 +271,12 @@ export function matchTemplate(files, { id } = {}) {
   const bad = slotProblems(slots);
   if (bad.length) return [...out, ...bad];
   const want = templateFiles(slots);
-  for (const p of CODE_FILES) if (byPath.get(p) !== want[p]) out.push(differs(p, byPath.get(p), want[p]));
+  for (const p of CODE_FILES) {
+    // The raw file when readTree gave it, else the text (callers that build files in memory).
+    const got = bytesOf.get(p);
+    const equal = got ? Buffer.compare(got, Buffer.from(want[p], 'utf8')) === 0 : byPath.get(p) === want[p];
+    if (!equal) out.push(differs(p, byPath.get(p), want[p]));
+  }
   out.push(...checkSvg(slots.scene).map((f) => `hooks/scene.ts scene: ${f}`));
   return out;
 }

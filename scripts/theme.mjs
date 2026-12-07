@@ -1021,8 +1021,9 @@ export function checkPreview(buf) {
 }
 
 /**
- * Every file under dir as { path, text }. Skips .git, and any folder named in skip (paths relative to dir); a symlink
- * comes back as { path, text: '', link: true }; text is '' for binary files.
+ * Every file under dir as { path, text, bytes? }: bytes is the raw file, for text files. Skips .git, and any folder
+ * named in skip (paths relative to dir); a symlink comes back as { path, text: '', link: true }; text is '' for
+ * binary files.
  */
 export function readTree(dir, prefix = '', skip = []) {
   const out = [];
@@ -1033,7 +1034,10 @@ export function readTree(dir, prefix = '', skip = []) {
     const st = lstatSync(join(dir, rel));
     if (st.isSymbolicLink()) { out.push({ path: rel, text: '', link: true }); continue; }
     if (st.isDirectory()) out.push(...readTree(dir, rel, skip));
-    else out.push({ path: rel, text: TEXT.test(name) ? readFileSync(join(dir, rel), 'utf8') : '' });
+    else if (TEXT.test(name)) {
+      const bytes = readFileSync(join(dir, rel));
+      out.push({ path: rel, text: bytes.toString('utf8'), bytes });
+    } else out.push({ path: rel, text: '' });
   }
   return out;
 }
