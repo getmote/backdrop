@@ -49,6 +49,11 @@ export function slotProblems(s) {
   out.push(...textProblems('blurb', s.blurb ?? '', true));
   out.push(...textProblems('author', s.author ?? '', true));
   if (s.alt !== undefined) out.push(...textProblems('alt', s.alt, false));
+  // What templateFiles derives must read back under the same caps: the description ends the blurb with a full stop,
+  // and with no alt the blurb is the alt.
+  const blurb = typeof s.blurb === 'string' ? [...s.blurb] : [];
+  if (blurb.length === LIMITS.blurb && !/[.!?]$/.test(s.blurb)) out.push(`blurb is over ${LIMITS.blurb - 1} characters with no final . ! or ?; the description adds a full stop`);
+  if (s.alt === undefined && blurb.length > LIMITS.alt) out.push(`alt is over ${LIMITS.alt} characters: with no alt the blurb is used, so give an alt or a shorter blurb`);
   if (s.version !== undefined && (typeof s.version !== 'string' || !VERSION.test(s.version))) out.push('version must be three numbers, for example 0.1.0');
   const g = s.glass ?? DEFAULT_GLASS;
   if (!g || typeof g !== 'object') out.push('glass must be { blur, tint, opacity }');

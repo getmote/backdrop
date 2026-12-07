@@ -13,7 +13,7 @@ const XLINK_NS = 'http://www.w3.org/1999/xlink';
 
 // Drawing, structure, paint, gradients, patterns, clips, masks, filter primitives, text, style, and SMIL animation.
 // Names are compared exactly, as SVG spells them.
-const ELEMENTS = new Set([
+export const ELEMENTS = new Set([
   'svg', 'g', 'defs', 'symbol', 'use', 'title', 'desc', 'metadata', 'style',
   'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon',
   'text', 'tspan', 'textPath',
