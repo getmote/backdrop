@@ -5,6 +5,7 @@
 import { existsSync, readdirSync, lstatSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
+import { checkSvg } from './svg.mjs';
 
 const CODE = /\.(?:[cm]?[jt]sx?)$/i;
 const TEXT = /\.(?:[cm]?[jt]sx?|json|md|txt|svg|ya?ml)$/i;
@@ -56,11 +57,13 @@ const REGEX_KEYWORDS = new Set(['return', 'typeof', 'void', 'case', 'do', 'else'
 /**
  * Splits source into two views with the same lines: `plain` (comments removed, strings kept) and `bare` (comments
  * and the contents of strings, template text and regex literals removed). Code inside `${...}` stays code.
- * `broken` lists lines where a string runs to the end of the line without closing.
+ * `broken` lists lines where a string runs to the end of the line without closing. `lits` lists every string and
+ * template literal: `kind` ('str' or 'tpl'), `parts` (its raw text; a template's pieces split at each `${...}`),
+ * `subst` (it has `${...}`), and where it starts and ends in `bare` (`start`, `end`).
  */
 export function lex(src) {
   let plain = '', bare = '', i = 0, mode = 'code', last = '', before = '', word = '';
-  const tpl = [], broken = [];
+  const tpl = [], broken = [], lits = [], open = [];
   const n = src.length;
   const lines = (s) => s.replace(/[^\n]/g, '');
   const mark = (c) => { if (!/\s/.test(c)) { before = last; last = c; word = /[\w$]/.test(c) ? (/[\w$]/.test(before) ? word + c : c) : ''; } };
@@ -72,10 +75,11 @@ export function lex(src) {
   while (i < n) {
     const c = src[i], d = src[i + 1];
     if (mode === 'tpl') {
-      if (c === '\\') { plain += src.slice(i, i + 2); bare += lines(src.slice(i, i + 2)); i += 2; continue; }
-      if (c === '`') { plain += c; bare += c; i++; mode = 'code'; mark(c); continue; }
-      if (c === '$' && d === '{') { plain += '${'; bare += '${'; i += 2; tpl.push(0); mode = 'code'; mark('{'); continue; }
-      plain += c; if (c === '\n') bare += c; i++; continue;
+      const lit = open[open.length - 1], parts = lit.parts;
+      if (c === '\\') { parts[parts.length - 1] += src.slice(i, i + 2); plain += src.slice(i, i + 2); bare += lines(src.slice(i, i + 2)); i += 2; continue; }
+      if (c === '`') { plain += c; bare += c; i++; mode = 'code'; mark(c); open.pop(); lit.end = bare.length; continue; }
+      if (c === '$' && d === '{') { lit.subst = true; parts.push(''); plain += '${'; bare += '${'; i += 2; tpl.push(0); mode = 'code'; mark('{'); continue; }
+      parts[parts.length - 1] += c; plain += c; if (c === '\n') bare += c; i++; continue;
     }
     if (c === '/' && d === '/') { while (i < n && src[i] !== '\n') i++; continue; }
     if (c === '/' && d === '*') {
@@ -86,11 +90,16 @@ export function lex(src) {
     if (c === '"' || c === "'") {
       let j = i + 1;
       while (j < n && src[j] !== c && src[j] !== '\n') j += src[j] === '\\' ? 2 : 1;
-      if (j >= n || src[j] !== c) { broken.push(plain.split('\n').length); j--; }
+      const shut = j < n && src[j] === c;
+      if (!shut) { broken.push(plain.split('\n').length); j--; }
       const s = src.slice(i, j + 1);
-      plain += s; bare += c + lines(s) + c; i = j + 1; mark(c); continue;
+      const lit = { kind: 'str', parts: [src.slice(i + 1, shut ? j : j + 1)], subst: false, start: bare.length };
+      plain += s; bare += c + lines(s) + c; i = j + 1; mark(c); lit.end = bare.length; lits.push(lit); continue;
     }
-    if (c === '`') { plain += c; bare += c; i++; mode = 'tpl'; continue; }
+    if (c === '`') {
+      const lit = { kind: 'tpl', parts: [''], subst: false, start: bare.length };
+      lits.push(lit); open.push(lit); plain += c; bare += c; i++; mode = 'tpl'; continue;
+    }
     if (c === '/' && regexHere()) {
       let j = i + 1, cls = false;
       while (j < n && src[j] !== '\n') {
@@ -110,7 +119,8 @@ export function lex(src) {
     }
     plain += c; bare += c; mark(c); i++;
   }
-  return { plain, bare, broken };
+  for (const lit of open) lit.end = bare.length; // a template still open at the end of the file
+  return { plain, bare, broken, lits };
 }
 
 const importAllowed = (spec) => spec.startsWith('./') || spec.startsWith('../') || spec === 'claude-code' || spec.startsWith('claude-code/');
@@ -131,9 +141,10 @@ function lineStarts(s) {
   return (idx) => { let lo = 0, hi = starts.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (starts[m] <= idx) lo = m; else hi = m - 1; } return lo + 1; };
 }
 
-function scanCode(path, text) {
+function scanCode(path, text, ctx = sceneContext([{ path, text }])) {
   const out = new Set();
-  const { plain, bare, broken } = lex(text);
+  const lexed = ctx.lexed.get(path) ?? lex(text);
+  const { plain, bare, broken } = lexed;
   const atB = lineStarts(bare), atP = lineStarts(plain);
   const uses = (n, what) => out.add(`${path}:${n} uses ${what}, which themes may not use`);
   bare.split('\n').forEach((b, k) => {
@@ -162,7 +173,211 @@ function scanCode(path, text) {
   for (const m of [...plain.matchAll(/(?<![\w$])from\s*(['"])([^'"\n]+)\1/g), ...plain.matchAll(/(?<![\w$.])import\s*(['"])([^'"\n]+)\1/g)]) {
     if (!importAllowed(m[2])) out.add(`${path}:${atP(m.index)} imports ${m[2]}, which themes may not use`);
   }
+  for (const f of scanScenes(path, lexed, ctx)) out.add(f);
   return [...out];
+}
+
+// The scene. Claude Desktop draws it with <Svg source>, so it is checked as an SVG (svg.mjs). That only works when
+// the scene is one plain literal in the source: no ${...}, no +, no tag, no method on it, and what reaches
+// <Svg source={NAME}> is a const set to that literal. A string anywhere else that names an address or url( is a
+// finding too, so a theme cannot keep an address outside the checked scene.
+export const SCENE_RULE = 'the scene must be one plain literal so it can be checked';
+const OUTSIDE = /https?:|\/\/[a-z0-9]|url\s*\(|@import|javascript:/;
+const NOT_A_TAG = new Set([...REGEX_KEYWORDS, 'default']);
+// What $.ui.resolve(e) may hand a theme: the components the theme examples and the template draw with.
+const RESOLVED = ['Svg', 'Shader', 'Box', 'Text', 'Button'];
+const IDENT = /^[A-Za-z_$][\w$]*$/;
+const ESCAPES = { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', v: '\v' };
+
+/**
+ * A string or template literal's text as the program sees it: escapes undone the way JS does (\xNN, \uNNNN,
+ * \u{...}, line continuations, \` \\ \$ and the rest), and CR or CRLF in a template read as a line feed. `bad` names
+ * an escape JS would refuse, such as an octal one.
+ */
+export function cook(raw, tpl = true) {
+  let text = '', k = 0, bad = null;
+  while (k < raw.length) {
+    const c = raw[k];
+    if (c !== '\\') {
+      if (tpl && c === '\r') { text += '\n'; k += raw[k + 1] === '\n' ? 2 : 1; continue; }
+      text += c; k++; continue;
+    }
+    const d = raw[k + 1];
+    k += 2;
+    if (d === undefined) { bad = 'a backslash at the end'; break; }
+    if (Object.hasOwn(ESCAPES, d)) { text += ESCAPES[d]; continue; }
+    if (d === '0' && !/[0-9]/.test(raw[k] ?? '')) { text += '\0'; continue; }
+    if (/[0-9]/.test(d)) { bad = 'an octal escape'; continue; }
+    if (d === 'x') {
+      const h = /^[0-9A-Fa-f]{2}/.exec(raw.slice(k, k + 2));
+      if (!h) { bad = 'a broken \\x escape'; continue; }
+      text += String.fromCharCode(parseInt(h[0], 16)); k += 2; continue;
+    }
+    if (d === 'u') {
+      const h = raw[k] === '{' ? /^\{([0-9A-Fa-f]{1,6})\}/.exec(raw.slice(k, k + 8)) : /^()([0-9A-Fa-f]{4})/.exec(raw.slice(k, k + 4));
+      const cp = h ? parseInt(h[1] || h[2], 16) : -1;
+      if (!h || cp > 0x10FFFF) { bad = 'a broken \\u escape'; continue; }
+      text += h[1] ? String.fromCodePoint(cp) : String.fromCharCode(cp); k += h[0].length; continue;
+    }
+    if (d === '\r') { if (raw[k] === '\n') k++; continue; }
+    if (d === '\n' || d === ' ' || d === ' ') continue;
+    text += d;
+  }
+  return { text, bad };
+}
+
+/** The code next to a literal in `bare`: the significant characters before and after it, and the word before it. */
+function around(bare, lit) {
+  let p = lit.start - 1;
+  while (p >= 0 && /\s/.test(bare[p])) p--;
+  let q = p - 1;
+  while (q >= 0 && /\s/.test(bare[q])) q--;
+  let w = p;
+  while (w >= 0 && /[\w$]/.test(bare[w])) w--;
+  let r = lit.end;
+  while (r < bare.length && /\s/.test(bare[r])) r++;
+  return { prev: bare[p] ?? '', before: bare[q] ?? '', word: bare.slice(w + 1, p + 1), next: bare[r] ?? '', after: bare[r + 1] ?? '' };
+}
+
+/** What makes a scene literal more than one plain literal, or null when it is one. */
+function notPlain(lit, a) {
+  if (lit.subst) return 'puts ${...} in the scene';
+  if (lit.kind === 'tpl' && /[\w$)\]]/.test(a.prev) && !NOT_A_TAG.has(a.word)) return `tags the scene (${a.word || a.prev}\`...\`)`;
+  if ((a.prev === '+' && a.before !== '+') || (a.prev === '=' && a.before === '+') || a.next === '+') return 'joins the scene with +';
+  if (a.next === '.' || a.next === '[' || (a.next === '?' && a.after === '.')) return 'changes the scene with a method or an index';
+  if (a.prev === '(' || a.prev === ',' || a.prev === '[') return 'passes the scene to a function or into a list';
+  if (a.prev === '{' && a.before !== '=') return 'puts the scene inside other code';
+  return null;
+}
+
+/** Per code file: the lexed source, its literals with their cooked text, and the consts set to a scene literal. */
+export function sceneContext(files) {
+  const lexed = new Map(), lits = new Map(), consts = new Map();
+  for (const { path, text, link } of files) {
+    if (link || !CODE.test(path) || path.startsWith('.github/')) continue;
+    const lx = lex(text);
+    lexed.set(path, lx);
+    const own = new Map();
+    const list = lx.lits.map((lit) => {
+      const cooked = lit.parts.map((p) => cook(p, lit.kind === 'tpl'));
+      const text = cooked.map((c) => c.text).join('');
+      const scene = /<svg/i.test(text);
+      const a = around(lx.bare, lit);
+      const info = { lit, text, scene, a, bad: cooked.find((c) => c.bad)?.bad ?? null, problem: scene ? notPlain(lit, a) : null };
+      if (scene && a.prev === '=' && !/[=!<>+\-*/%&|^?]/.test(a.before)) {
+        const head = lx.bare.slice(Math.max(0, lit.start - 300), lit.start);
+        const m = /(?:^|[^\w$.])const\s+([A-Za-z_$][\w$]*)\s*(?::[^=;]*)?=\s*$/.exec(head);
+        if (m) own.set(m[1], lit.start);
+      }
+      return info;
+    });
+    lits.set(path, list);
+    consts.set(path, own);
+  }
+  return { lexed, lits, consts };
+}
+
+const near = (from, spec) => {
+  const parts = from.split('/').slice(0, -1);
+  for (const s of spec.split('/')) {
+    if (s === '..') parts.pop();
+    else if (s !== '.' && s !== '') parts.push(s);
+  }
+  return parts.join('/');
+};
+
+/** True when name is bound again in the file other than at `at` (a declaration, a parameter, a destructuring). */
+function rebound(bare, name, at) {
+  const id = `(?<![\\w$.])${name.replace(/\$/g, '\\$')}(?![\\w$])`;
+  for (const m of bare.matchAll(new RegExp(`(?:const|let|var|function|class)\\s+${id}`, 'g'))) {
+    if (at < 0 || !bare.slice(m.index, at).match(/^(?:const|let|var)\s+\S+\s*(?::[^=;]*)?=\s*$/)) return true;
+  }
+  if (new RegExp(`(?:const|let|var)\\s*[{[][^;=]*${id}`).test(bare)) return true;
+  if (new RegExp(`${id}\\s*=>`).test(bare)) return true;
+  const lists = [/\(([^()]*)\)\s*(?::[^=;{()]*)?=>/g, /function\b[^(]*\(([^()]*)\)/g, /catch\s*\(([^()]*)\)/g];
+  for (const re of lists) for (const m of bare.matchAll(re)) if (new RegExp(id).test(m[1])) return true;
+  return false;
+}
+
+function scanScenes(path, lx, ctx) {
+  const out = [];
+  const { bare, plain } = lx;
+  const atB = lineStarts(bare);
+  for (const info of ctx.lits.get(path) ?? []) {
+    const n = atB(info.lit.start);
+    if (info.scene) {
+      if (info.problem) { out.push(`${path}:${n} ${info.problem}; ${SCENE_RULE}`); continue; }
+      if (info.bad) { out.push(`${path}:${n} has ${info.bad} in the scene; ${SCENE_RULE}`); continue; }
+      for (const f of checkSvg(info.text)) out.push(`${path}:${n} scene: ${f}`);
+    } else if (OUTSIDE.test(info.text.toLowerCase()) || info.text.replace(/[\s\x00-\x1F]+/g, '').toLowerCase().includes('javascript:')) {
+      out.push(`${path}:${n} has an address or url( in a string outside the scene; a theme loads nothing, and url(#id) belongs in the scene literal`);
+    }
+  }
+
+  // $.ui.resolve(e) is taken apart by name, so every component the theme draws with can be read.
+  const allowSvg = [];
+  for (const m of bare.matchAll(/(?<![\w$])\$\s*\??\.\s*ui\s*\??\.\s*resolve\s*\(/g)) {
+    const d = /(?:const|let|var)\s*\{([^{}]*)\}\s*=\s*$/.exec(bare.slice(Math.max(0, m.index - 400), m.index));
+    if (!d) { out.push(`${path}:${atB(m.index)} uses $.ui.resolve without naming its parts; write const { Svg } = $.ui.resolve(e)`); continue; }
+    allowSvg.push([m.index - d[0].length, m.index]);
+    for (const part of d[1].split(',').map((s) => s.trim()).filter(Boolean)) {
+      if (!IDENT.test(part)) out.push(`${path}:${atB(m.index)} renames or reshapes what $.ui.resolve gives (${part}); take each part by its own name`);
+      else if (!RESOLVED.includes(part)) out.push(`${path}:${atB(m.index)} takes ${part} from $.ui.resolve; themes draw with ${RESOLVED.join(', ')}`);
+    }
+  }
+  // Svg is only ever drawn as <Svg source={NAME} ... />, with NAME a const set to the scene literal.
+  for (const m of bare.matchAll(/(?<![\w$])Svg(?![\w$])/g)) {
+    const lead = bare.slice(Math.max(0, m.index - 3), m.index);
+    if (/<\s*$/.test(lead) || /<\/\s*$/.test(lead) || allowSvg.some(([s, e]) => m.index > s && m.index < e)) continue;
+    out.push(`${path}:${atB(m.index)} uses Svg other than as <Svg source={SCENE} />; draw the scene that way so it can be checked`);
+  }
+  const imports = new Map();
+  for (const m of plain.matchAll(/import\s*\{([^}]*)\}\s*from\s*(['"])(\.{1,2}\/[^'"\n]+)\2/g)) {
+    for (const part of m[1].split(',').map((s) => s.trim()).filter(Boolean)) {
+      const p = /^([A-Za-z_$][\w$]*)(?:\s+as\s+([A-Za-z_$][\w$]*))?$/.exec(part);
+      if (p) imports.set(p[2] ?? p[1], { name: p[1], spec: m[3] });
+    }
+  }
+  const fileOf = (spec) => {
+    const base = near(path, spec);
+    return [base, ...['.ts', '.tsx', '.js', '.jsx', '.mjs', '.mts'].map((x) => base + x), `${base}/index.ts`].find((p) => ctx.consts.has(p));
+  };
+  for (const m of bare.matchAll(/<\s*Svg(?![\w$])/g)) {
+    const n = atB(m.index);
+    let k = m.index + m[0].length, depth = 0;
+    for (; k < bare.length; k++) {
+      const ch = bare[k];
+      if (ch === '{') depth++;
+      else if (ch === '}') depth--;
+      else if (ch === '>' && depth === 0) break;
+    }
+    const tag = bare.slice(m.index, k + 1);
+    if (!tag.endsWith('/>')) { out.push(`${path}:${n} draws <Svg> with children; write <Svg source={SCENE} ... />`); continue; }
+    if (/\{\s*\.\.\./.test(tag)) { out.push(`${path}:${n} spreads props into <Svg>; write source={SCENE} out`); continue; }
+    const src = [...tag.matchAll(/(?<![\w$-])source\s*=\s*/g)];
+    if (src.length !== 1) { out.push(`${path}:${n} draws <Svg> without one source; write <Svg source={SCENE} ... />`); continue; }
+    const v = m.index + src[0].index + src[0][0].length;
+    let name = null;
+    if (bare[v] === '{') {
+      const close = bare.indexOf('}', v);
+      const inner = bare.slice(v + 1, close).trim();
+      if (IDENT.test(inner)) name = inner;
+      else if (/^(["'`])\s*\1$/.test(inner)) name = '';
+    } else if (bare[v] === '"' || bare[v] === "'") name = '';
+    if (name === '') {
+      const lit = (ctx.lits.get(path) ?? []).find((x) => x.lit.start >= v && x.lit.start <= v + 2);
+      if (!lit || !lit.scene) out.push(`${path}:${n} passes <Svg> a source that is not the scene`);
+      continue;
+    }
+    if (name === null) { out.push(`${path}:${n} passes <Svg> a source that is worked out at run time; ${SCENE_RULE} (source={SCENE}, with const SCENE = \`<svg ...\`)`); continue; }
+    const own = ctx.consts.get(path)?.get(name);
+    const imp = imports.get(name);
+    const there = imp && fileOf(imp.spec);
+    const bound = own !== undefined || (there && ctx.consts.get(there).has(imp.name));
+    if (!bound) { out.push(`${path}:${n} passes <Svg> ${name}, which is not a const set to the scene literal; ${SCENE_RULE}`); continue; }
+    if (rebound(bare, name, own ?? -1)) out.push(`${path}:${n} passes <Svg> ${name}, but ${name} is bound again in this file; give the scene one name`);
+  }
+  return out;
 }
 
 function parseJson(path, text, out) {
@@ -187,6 +402,7 @@ export const GENERATED = ['.claude-plugin/types', 'node_modules'];
 export function scanTheme(files) {
   const out = [];
   const shipped = new Set();
+  const ctx = sceneContext(files);
   for (const { path, text, link } of files) {
     if (path.startsWith('.github/')) continue; // the repo's own CI, never loaded by Claude Code
     const generated = GENERATED.find((g) => path === g || path.startsWith(`${g}/`));
@@ -201,7 +417,8 @@ export function scanTheme(files) {
     if (CONFIGS_NOT_ALLOWED.includes(name.toLowerCase())) out.push(`${path} adds a server config, which themes may not ship`);
     const part = PARTS_NOT_ALLOWED.find((p) => path.toLowerCase().startsWith(p));
     if (part) out.push(`${path} is in ${part}, which themes may not ship (only hooks, scenes and pictures)`);
-    if (CODE.test(path)) out.push(...scanCode(path, text));
+    if (CODE.test(path)) out.push(...scanCode(path, text, ctx));
+    if (/\.svg$/i.test(path)) out.push(...checkSvg(text).map((f) => `${path}: ${f}`));
     if (name === 'package.json') {
       const o = parseJson(path, text, out);
       if (o) {

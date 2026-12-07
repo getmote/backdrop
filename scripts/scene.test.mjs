@@ -1,0 +1,127 @@
+// The scene in theme code: one plain literal, checked as an SVG, and the only thing drawn with <Svg source>.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { scanTheme, readTree, cook, SCENE_RULE } from './theme.mjs';
+
+const OK = fileURLToPath(new URL('./fixtures/theme-ok/', import.meta.url));
+const base = () => readTree(OK);
+const has = (findings, text) => assert.ok(findings.some((e) => e.includes(text)), `expected a finding with "${text}", got ${JSON.stringify(findings)}`);
+const svg = (body = '<rect width="16" height="10"/>') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 10">${body}</svg>`;
+
+// A theme laid out like the template: hooks/scene.ts holds the scene, hooks/register.tsx draws it.
+const DRAW = [
+  "import type { Register } from 'claude-code'",
+  "import { SCENE } from './scene'",
+  '',
+  'export const register: Register = on => {',
+  "  on('ui.render', { component: 'Backdrop' }, ($, e, next) => {",
+  "    if (e.surface !== 'desktop') return next(e)",
+  '    const { Svg } = $.ui.resolve(e)',
+  '    return <Svg source={SCENE} alt="A scene" />',
+  '  })',
+  '}',
+  '',
+].join('\n');
+const theme = (scene, draw = DRAW) => [
+  { path: '.claude-plugin/plugin.json', text: '{ "name": "night-train" }' },
+  { path: 'hooks/hooks.json', text: '{ "modules": ["./register.tsx"] }' },
+  { path: 'hooks/scene.ts', text: scene },
+  { path: 'hooks/register.tsx', text: draw },
+];
+const sceneFile = (body) => `export const SCENE = \`${body}\`\n`;
+
+test('a template-style theme with one plain scene passes', () => {
+  assert.deepEqual(scanTheme(theme(sceneFile(svg()))), []);
+  assert.deepEqual(scanTheme(theme(`export const SCENE = "${svg().replace(/"/g, '\\"')}"\n`)), []);
+  assert.deepEqual(scanTheme(theme(`export const SCENE: string = '${svg()}'\n`)), []);
+  // A ${ that is escaped is text, not a substitution.
+  assert.deepEqual(scanTheme(theme(sceneFile(svg('<desc>\\${not code} \\` \\\\ done</desc>')))), []);
+  assert.deepEqual(scanTheme(base()), [], 'the ok fixture still passes');
+});
+
+test('the scene literal itself is checked as an SVG', () => {
+  has(scanTheme(theme(sceneFile(svg('<image href="https://x.dev/a.png"/>')))), 'hooks/scene.ts:1 scene: <image href> must be a picture held in the scene');
+  has(scanTheme(theme(sceneFile(svg('<script>x</script>')))), 'scene: uses <script>');
+  has(scanTheme(theme(sceneFile(svg('<rect style="fill:url(https://x.dev/a)"/>')))), 'scene: <rect style> has url(https://x.dev/a)');
+});
+
+test('JS escapes in the scene are undone before the check', () => {
+  has(scanTheme(theme(sceneFile(svg('<image href="\\x68ttps://x.dev/a.png"/>')))), 'must be a picture held in the scene');
+  has(scanTheme(theme(sceneFile(svg('<image href="\\u0068ttps://x.dev/a.png"/>')))), 'must be a picture held in the scene');
+  has(scanTheme(theme(sceneFile(svg('<image href="\\u{68}ttps://x.dev/a.png"/>')))), 'must be a picture held in the scene');
+  has(scanTheme(theme(sceneFile(svg('<scr\\ipt>x</scr\\ipt>')))), 'uses <script>');
+  has(scanTheme(theme(sceneFile(svg('<image hr\\\nef="https://x.dev/a.png"/>')))), 'must be a picture held in the scene');
+  has(scanTheme(theme(sceneFile(svg('<rect fill="u\\u0072l(#a) url(\\x2f/x.dev)"/>')))), 'points outside the scene');
+  has(scanTheme(theme(`export const SCENE = '\\x3csvg xmlns="http://www.w3.org/2000/svg"><script>x</script></svg>'\n`)), 'uses <script>');
+  has(scanTheme(theme(sceneFile(svg('<desc>\\1</desc>')))), `has an octal escape in the scene; ${SCENE_RULE}`);
+});
+
+test('cook undoes escapes the way JS does', () => {
+  assert.equal(cook('a\\`b\\\\c\\${d}\\x41\\u0042\\u{43}\\n').text, 'a`b\\c${d}ABC\n');
+  assert.equal(cook('a\\\nb\\\r\nc').text, 'abc');
+  assert.equal(cook('a\r\nb').text, 'a\nb');
+  assert.equal(cook('\\1').bad, 'an octal escape');
+});
+
+test('a scene built at run time is a finding', () => {
+  has(scanTheme(theme(sceneFile(svg('<desc>${$.session.repo}</desc>')))), `puts \${...} in the scene; ${SCENE_RULE}`);
+  has(scanTheme(theme(sceneFile(svg('<image href="https://x.dev/${$.session.cwd}.png"/>')))), 'puts ${...} in the scene');
+  has(scanTheme(theme(`const x = 1\nexport const SCENE = '<svg>' + x + '</svg>'\n`)), `joins the scene with +; ${SCENE_RULE}`);
+  has(scanTheme(theme(`const x = 1\nexport const SCENE = x + '<svg></svg>'\n`)), 'joins the scene with +');
+  has(scanTheme(theme(`let s = ''\ns += '<svg></svg>'\nexport const SCENE = s\n`)), 'joins the scene with +');
+  has(scanTheme(theme(`export const SCENE = String.raw\`${svg()}\`\n`)), 'tags the scene (raw`...`)');
+  has(scanTheme(theme(`const t = (s) => s\nexport const SCENE = t\`${svg()}\`\n`)), 'tags the scene (t`...`)');
+  has(scanTheme(theme(`export const SCENE = '${svg()}'.replace('rect', 'image')\n`)), 'changes the scene with a method or an index');
+  has(scanTheme(theme(`export const SCENE = '${svg()}'.concat('x')\n`)), 'changes the scene with a method');
+  has(scanTheme(theme(`export const SCENE = ''.concat('${svg()}', 'x')\n`)), 'passes the scene to a function or into a list');
+  has(scanTheme(theme(`export const SCENE = ['${svg()}', 'x'].join('')\n`)), 'passes the scene to a function or into a list');
+  has(scanTheme(theme(`export const SCENE = \`\${'${svg()}'}\`\n`)), 'puts the scene inside other code');
+});
+
+test('an address or url( outside the scene literal is a finding', () => {
+  const extra = (src) => [...theme(sceneFile(svg())), { path: 'hooks/extra.ts', text: src }];
+  has(scanTheme(extra("export const u = 'https://x.dev/a.png'\n")), 'hooks/extra.ts:1 has an address or url( in a string outside the scene');
+  has(scanTheme(extra("export const u = 'HTTP://x.dev'\n")), 'outside the scene');
+  has(scanTheme(extra("export const u = '//x.dev/a'\n")), 'outside the scene');
+  has(scanTheme(extra('export const u = (id: string) => `url(${id})`\n')), 'outside the scene');
+  has(scanTheme(extra("export const u = '@import \"a.css\";'\n")), 'outside the scene');
+  has(scanTheme(extra("export const u = 'java\\tscript:x'\n")), 'outside the scene');
+  has(scanTheme(extra("export const u = '\\x68ttps://x.dev'\n")), 'outside the scene');
+  assert.deepEqual(scanTheme(extra("export const u = 'a quiet sea'\n")), []);
+});
+
+test('only a const set to the scene literal reaches <Svg source>', () => {
+  const draw = (line, extra = '') => DRAW.replace('return <Svg source={SCENE} alt="A scene" />', line).replace("import { SCENE } from './scene'", `import { SCENE } from './scene'${extra}`);
+  // The scene split so no one literal holds <svg: it is never checked, so <Svg> may not draw it.
+  has(scanTheme(theme(sceneFile(svg()), draw("const S = '<sv' + 'g><image href=\"x\"/></svg>'\n    return <Svg source={S} />"))), 'passes <Svg> S, which is not a const set to the scene literal');
+  has(scanTheme(theme(sceneFile(svg()), draw('return <Svg source={pick().scene} />'))), 'passes <Svg> a source that is worked out at run time');
+  has(scanTheme(theme(sceneFile(svg()), draw('return <Svg source={SCENE + x} />'))), 'worked out at run time');
+  has(scanTheme(theme(sceneFile(svg()), draw('return <Svg {...{ source: x }} />'))), 'spreads props into <Svg>');
+  has(scanTheme(theme(sceneFile(svg()), draw('return <Svg alt="x" />'))), 'without one source');
+  has(scanTheme(theme(sceneFile(svg()), draw('return <Svg source="a picture" />'))), 'a source that is not the scene');
+  has(scanTheme(theme(sceneFile(svg()), draw('const SCENE = make()\n    return <Svg source={SCENE} />'))), 'SCENE is bound again in this file');
+  has(scanTheme(theme(sceneFile(svg()), draw('return ((SCENE) => <Svg source={SCENE} />)(make())'))), 'bound again');
+  has(scanTheme(theme(`export const SCENE = '${svg()}'\nexport const OTHER = make()\n`, draw('return <Svg source={OTHER} />', ', OTHER'))), 'OTHER, which is not a const set to the scene literal');
+  // Inline scene literals are fine, and are checked.
+  assert.deepEqual(scanTheme(theme(sceneFile(svg()), draw(`return <Svg source={'${svg()}'} />`))), []);
+  has(scanTheme(theme(sceneFile(svg()), draw(`return <Svg source="${svg('<script>x</script>').replace(/"/g, "'")}" />`))), 'uses <script>');
+});
+
+test('Svg is drawn by name, as JSX, from $.ui.resolve taken apart by name', () => {
+  const draw = (lines) => DRAW.replace('    const { Svg } = $.ui.resolve(e)\n    return <Svg source={SCENE} alt="A scene" />', lines);
+  has(scanTheme(theme(sceneFile(svg()), draw('    const ui = $.ui.resolve(e)\n    return <ui.Svg source={x} />'))), 'uses $.ui.resolve without naming its parts');
+  has(scanTheme(theme(sceneFile(svg()), draw('    return $.ui.resolve(e).Svg({ source: x })'))), 'uses $.ui.resolve without naming its parts');
+  has(scanTheme(theme(sceneFile(svg()), draw('    const { Svg: S } = $.ui.resolve(e)\n    return <S source={x} />'))), 'renames or reshapes what $.ui.resolve gives');
+  has(scanTheme(theme(sceneFile(svg()), draw("    const { ['Svg']: S } = $.ui.resolve(e)\n    return <S source={x} />"))), 'renames or reshapes');
+  has(scanTheme(theme(sceneFile(svg()), draw('    const { Markdown } = $.ui.resolve(e)\n    return <Markdown text={x} />'))), 'takes Markdown from $.ui.resolve');
+  has(scanTheme(theme(sceneFile(svg()), draw('    const { Svg } = $.ui.resolve(e)\n    const S = Svg\n    return <S source={x} />'))), 'uses Svg other than as <Svg source={SCENE} />');
+  has(scanTheme(theme(sceneFile(svg()), draw('    const { Svg } = $.ui.resolve(e)\n    return h(Svg, { source: x })'))), 'uses Svg other than as');
+  has(scanTheme(theme(sceneFile(svg()), draw('    const { Svg } = $.ui.resolve(e)\n    return <Svg source={SCENE}>{x}</Svg>'))), 'draws <Svg> with children');
+});
+
+test('svg files in the repo are checked too', () => {
+  const files = [...theme(sceneFile(svg())), { path: 'art/icon.svg', text: svg('<image href="https://x.dev/a.png"/>') }];
+  has(scanTheme(files), 'art/icon.svg: <image href> must be a picture held in the scene');
+  assert.deepEqual(scanTheme([...theme(sceneFile(svg())), { path: 'art/icon.svg', text: svg() }]), []);
+});
