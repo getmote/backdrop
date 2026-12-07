@@ -3,7 +3,7 @@
 // Prints one error per line and exits 1 on any; prints "ok" otherwise.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { checkPr, parseNameStatus } from './check.mjs';
+import { checkPr, parseMaintainers, parseNameStatus } from './check.mjs';
 
 const [base, author] = process.argv.slice(2);
 if (!base || !author) {
@@ -15,7 +15,7 @@ const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer
 const changes = parseNameStatus(git('diff', '--name-status', '-z', '-M', `${base}...HEAD`));
 const tree = git('ls-files', '-z').split('\0').filter(Boolean);
 // From the base branch, never the pull request's own copy: a pull request must not make its author a maintainer.
-const maintainers = git('show', `${base}:MAINTAINERS`).split(/\r?\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith('#'));
+const maintainers = parseMaintainers(git('show', `${base}:MAINTAINERS`));
 
 const errors = checkPr(changes, author, maintainers, (p) => readFileSync(p, 'utf8'), tree);
 if (errors.length) {

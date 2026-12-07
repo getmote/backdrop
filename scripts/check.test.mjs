@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkChange, checkPr, validateThemeEntry, validateMaker, parseNameStatus, reservedByClaudeCode } from './check.mjs';
+import { checkChange, checkPr, entryHandle, isMaintainer, parseMaintainers, reviewPath, validateThemeEntry, validateMaker, parseNameStatus, reservedByClaudeCode } from './check.mjs';
 import { packText } from './testkit.mjs';
 
 const M = ['BreadBanana-T'];
@@ -149,4 +149,24 @@ test('parseNameStatus reads git diff -z output', () => {
     { status: 'A', path: 'b.json' },
     { status: 'M', path: 'c.json' },
   ]);
+});
+
+test('maintainers file and review path', () => {
+  assert.deepEqual(parseMaintainers('# who\r\nBreadBanana-T\n\n  Basaltlabs-app  \n'), ['BreadBanana-T', 'Basaltlabs-app']);
+  const m = ['BreadBanana-T', 'Basaltlabs-app'];
+  assert.equal(reviewPath('Basaltlabs-app', m), 'maintainer');
+  assert.equal(reviewPath('basaltlabs-app', m), 'maintainer', 'GitHub logins ignore case');
+  assert.equal(reviewPath('mira', m), 'template');
+  assert.equal(reviewPath('Basaltlabs-app', null), 'template', 'an unread list fails closed');
+  assert.equal(reviewPath(null, m), 'template');
+  assert.equal(reviewPath('Basaltlabs-app/../x', m), 'template');
+  assert.equal(isMaintainer('breadbanana-t', m), true);
+});
+
+test('entryHandle reads the handle of a theme entry path only', () => {
+  assert.equal(entryHandle('themes/Basaltlabs-app/deep-signal.json'), 'Basaltlabs-app');
+  assert.equal(entryHandle('themes\\mira\\night-train.json'), 'mira');
+  assert.equal(entryHandle('themes/mira/x/night-train.json'), null);
+  assert.equal(entryHandle('makers/mira.json'), null);
+  assert.equal(entryHandle('./themes/mira/night-train.json'), null);
 });

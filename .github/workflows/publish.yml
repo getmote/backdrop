@@ -23,7 +23,7 @@ jobs:
           ssh-key: ${{ secrets.PUBLISH_DEPLOY_KEY }}
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 24
       - name: Build index.json and marketplace.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

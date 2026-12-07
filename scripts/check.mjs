@@ -13,7 +13,20 @@ const FOLDERS = {
 };
 
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
-const isMaintainer = (author, maintainers) => maintainers.some((m) => same(m, author));
+export const isMaintainer = (author, maintainers) => maintainers.some((m) => same(m, author));
+
+/** The names in a MAINTAINERS file: one GitHub login a line, # starts a comment line. */
+export const parseMaintainers = (text) => text.split(/\r?\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith('#'));
+
+/**
+ * How a theme under themes/<handle>/ is checked: 'maintainer' (the full draw-only scan) when handle is a maintainer,
+ * else 'template' (the theme must be the template with only its slots filled in, and the scan as well). Fails
+ * closed: no handle, or no maintainers list (null, when it could not be read), is 'template'.
+ */
+export function reviewPath(handle, maintainers) {
+  if (typeof handle !== 'string' || !HANDLE.test(handle) || !Array.isArray(maintainers)) return 'template';
+  return isMaintainer(handle, maintainers) ? 'maintainer' : 'template';
+}
 
 /**
  * What a path is. { kind: 'mote' | 'theme' | 'maker', handle, id } for data files, { kind: 'other' } for repo files,
@@ -156,6 +169,12 @@ export function checkPr(changes, author, maintainers, readFile, tree = []) {
     }
   }
   return errors;
+}
+
+/** The handle of a theme entry path (themes/<handle>/<id>.json, from the repo root), or null for any other path. */
+export function entryHandle(path) {
+  const c = classify(String(path).replace(/\\/g, '/'));
+  return c.kind === 'theme' ? c.handle : null;
 }
 
 /** Changes from `git diff --name-status -z -M`. Copies count as adds, type changes as edits. */

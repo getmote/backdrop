@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 24
       - name: Tests
         run: npm test
       - name: Paths, ownership and files
@@ -39,4 +39,5 @@ jobs:
         if: steps.themes.outputs.files != ''
         env:
           FILES: ${{ steps.themes.outputs.files }}
-        run: node scripts/check-themes.mjs $FILES
+          BASE_REF: ${{ github.base_ref }}
+        run: node scripts/check-themes.mjs --base "origin/$BASE_REF" $FILES
