@@ -52,8 +52,8 @@ The pull request that adds `gate.yml` gets no gate run itself (the workflow is n
 `MAINTAINERS` lists each maintainer as a login and the account's numeric id, `gh api users/<login> --jq .id`. The
 gate compares the pull request author's id (`github.event.pull_request.user.id`) with the ids, never the login: a
 renamed account frees its login for someone else. A line without a valid id makes nobody a maintainer. A theme gets
-the maintainer path (the scan without the template) only when its author is a maintainer by id and the entry sits
-under that same maintainer's login. Folder ownership for everyone else still follows logins (`themes/<login>/`).
+the maintainer path (the scan without the template) only when the pull request's author is a maintainer by id and
+the entry sits under a maintainer's login. Folder ownership for everyone else still follows logins (`themes/<login>/`).
 `check-themes.mjs --dir --as <login>` is for local use and goes by the login.
 
 `.github/CODEOWNERS` makes the maintainers code owners of everything except `themes/`, `motes/` and `makers/`. Keep
@@ -86,18 +86,24 @@ event policy (enforced from 2026-12-02).
       targets this repo, ideally scoped to `.github/workflows/gate.yml`, and permits the `pull_request_target`
       event under Restrict events. Check Policy insights afterwards that the gate is not being blocked.
 
-**2. A ruleset for `main`** (Settings, Rules, Rulesets, New ruleset, New branch ruleset). Rulesets, not the classic
-branch protection page, because only a ruleset can let a deploy key bypass.
-- [ ] Ruleset name `main`, Enforcement status Active.
-- [ ] Target branches: Add target, Include default branch.
-- [ ] Bypass list: Add bypass, Deploy keys, Always allow. Nothing else (no roles, teams, apps or admins), so the
-      publish bot is the only push that skips the rules.
-- [ ] Restrict deletions, and Block force pushes: on.
-- [ ] Require a pull request before merging: on. Required approvals 1. Dismiss stale pull request approvals when
-      new commits are pushed: on. Require review from Code Owners: on. Require approval of the most recent reviewable
+**2. Edit the ruleset on `main`.** The repo already has an active ruleset, **Protect main** (Settings, Rules,
+Rulesets, Protect main). Read through the API on 2026-12-07 it targets the default branch, blocks force pushes and
+deletion, requires a pull request with 0 approvals and no code owner review, and requires a status check named
+`check`. After this branch merges, no check is named `check` any more (the advisory job is now `tests`), so every
+pull request waits until the required check is changed. A ruleset, not the classic branch protection page, is what
+lets a deploy key bypass.
+- [ ] Bypass list: Add bypass, Deploy keys, Always allow, if it is not there already (the API showed an empty
+      bypass list, which may only mean the token could not see it). Nothing else (no roles, teams, apps or admins),
+      so the publish bot is the only push that skips the rules.
+- [ ] Restrict deletions, and Block force pushes: keep on.
+- [ ] Require a pull request before merging: Required approvals 1. Dismiss stale pull request approvals when new
+      commits are pushed: on. Require review from Code Owners: on. Require approval of the most recent reviewable
       push: on.
-- [ ] Require status checks to pass: on. Require branches to be up to date before merging: on (the gate then ran
-      against the current `main`). Add checks: `gate`, source GitHub Actions. Do not add `tests`.
+- [ ] Require status checks to pass: remove `check`, Add checks: `gate`, source GitHub Actions. Do not add `tests`.
+- [ ] Require branches to be up to date before merging: your call. On, the gate has always judged the pull request
+      against the current `main` (for example a theme id merged a minute ago), but every merge, and the publish
+      bot's index commit after it, sends each open pull request back for Update branch and a new gate run. Off, run
+      the gate again (Re-run jobs) before merging a pull request that has waited while others merged.
 
 **3. Who can push.** With the ruleset above nobody pushes to `main` directly except the bypassing deploy key; merging
 needs write access.
@@ -108,6 +114,8 @@ needs write access.
 
 **4. Keep the publish deploy key to `publish.yml`.** A repository secret can be read by any workflow in the repo;
 an environment secret only by jobs that name the environment, and `publish.yml` is the only one that does.
+`publish.yml` already names `environment: publish`; if the environment does not exist yet, GitHub creates it, empty,
+on the first publish run, and the repository secret keeps working until you move it.
 - [ ] Settings, Environments, New environment `publish`. Deployment branches and tags: Selected branches and tags,
       add `main`.
 - [ ] In that environment, Environment secrets, Add secret `PUBLISH_DEPLOY_KEY` (the same private key).
@@ -117,8 +125,10 @@ an environment secret only by jobs that name the environment, and `publish.yml` 
 
 **5. Actions settings** (Settings, Actions, General).
 - [ ] Approval for fork pull request workflows: pick the strictest option (approval for all outside or external
-      contributors). It holds `check.yml` only; GitHub always runs `pull_request_target`, so the gate starts right
-      away, and it runs no code from the pull request.
+      contributors). It holds `check.yml`, and with it any `pull_request` workflow a pull request adds, such as a
+      job of its own named `gate` that passes. Approve a run only after reading what the pull request changes under
+      `.github/`. GitHub always runs `pull_request_target`, so the real gate starts right away; it runs no code from
+      the pull request.
 - [ ] Workflow permissions: Read repository contents and packages permissions. Allow GitHub Actions to create and
       approve pull requests: off. (`publish.yml` asks for `contents: write` itself.)
 

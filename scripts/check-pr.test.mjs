@@ -170,3 +170,22 @@ test('check-themes finds the changed theme entries in the bare repo itself', () 
     assert.equal(spawnSync(process.execPath, [themesCli, ...REFS(l), '--dir', '.'], { encoding: 'utf8' }).status, 2, 'two modes');
   } finally { l.cleanup(); none.cleanup(); }
 });
+
+test('check-themes gives the maintainer path by id only, with MAINTAINERS from the base folder', () => {
+  // The entry is invalid (a short sha), so it fails before any clone and the test stays offline; the label still
+  // says which path the theme took. The pull request also tries to add its author to MAINTAINERS.
+  const bad = JSON.stringify({ repo: 'boss/tide', sha: 'abc', name: 'Tide', command: '/tide' });
+  const l = layout((write) => { write('themes/boss/tide.json', bad); write('MAINTAINERS', `${BOSS}mallory 6666\n`); });
+  const themes = (id) => spawnSync(process.execPath, [themesCli, ...REFS(l), '--author-id', id, '--maintainers', join(l.base, 'MAINTAINERS')], { encoding: 'utf8' });
+  try {
+    const own = themes('1001');
+    assert.equal(own.status, 1);
+    assert.match(own.stdout, /themes\/boss\/tide\.json \(maintainer: draw-only scan\)/);
+    assert.match(own.stdout, /sha must be the full 40-character commit id/);
+    for (const id of ['9999', '6666', '', 'boss']) {
+      const r = themes(id);
+      if (id === '') { assert.equal(r.status, 2, 'an empty id is a usage error'); continue; }
+      assert.match(r.stdout, /themes\/boss\/tide\.json \(community: the template/, `id ${JSON.stringify(id)}`);
+    }
+  } finally { l.cleanup(); }
+});

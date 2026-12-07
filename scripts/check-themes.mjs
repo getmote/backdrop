@@ -7,7 +7,7 @@
 //   node scripts/check-themes.mjs --dir <folder> [--as <handle>] [--base <ref>]
 //       checks a theme folder on disk, as a community theme unless --as names a maintainer's login (local use only).
 // A theme gets the maintainer path (the scan without the template) only when the pull request's author is a
-// maintainer by numeric id and the entry sits under that maintainer's own login; any other must be the template with
+// maintainer by numeric id and the entry sits under a maintainer's login; any other must be the template with
 // only its slots filled in (scripts/template.mjs), and the scan as well. MAINTAINERS comes from --maintainers, else
 // from <base>, never from the theme or the pull request. Prints findings and exits 1 on any, 2 on bad arguments.
 // Needs git, and the Claude Code CLI (`claude`) on the PATH.

@@ -189,13 +189,13 @@ test('a maintainer is matched by numeric id, never by login', () => {
   assert.equal(isMaintainer('251998384', parseMaintainers('BreadBanana-T\n')), false, 'a line without an id fails closed');
 });
 
-test('review path: maintainer only for a maintainer by id, under their own login', () => {
+test('review path: maintainer only for a maintainer by id, under a maintainer\'s login', () => {
   const m = parseMaintainers(MAINTAINERS);
   assert.equal(reviewPath('Basaltlabs-app', m, '273916896'), 'maintainer');
   assert.equal(reviewPath('basaltlabs-app', m, '273916896'), 'maintainer', 'GitHub logins ignore case');
   assert.equal(reviewPath('Basaltlabs-app', m, '999'), 'template', 'the same login with another id: a renamed account taken over');
   assert.equal(reviewPath('Basaltlabs-app', m, undefined), 'template', 'no id fails closed');
-  assert.equal(reviewPath('Basaltlabs-app', m, '251998384'), 'template', 'another maintainer, not this folder\'s');
+  assert.equal(reviewPath('Basaltlabs-app', m, '251998384'), 'maintainer', 'one maintainer changing another maintainer\'s theme');
   assert.equal(reviewPath('mira', m, '273916896'), 'template', 'a maintainer editing a community theme');
   assert.equal(reviewPath('Basaltlabs-app', null, '273916896'), 'template', 'an unread list fails closed');
   assert.equal(reviewPath('Basaltlabs-app', parseMaintainers('Basaltlabs-app\n'), '273916896'), 'template', 'a line without an id');

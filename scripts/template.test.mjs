@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CODE_FILES, literal, matchTemplate, slotProblems, templateFiles, unliteral } from './template.mjs';
 import { readTree, scanTheme } from './theme.mjs';
+import { png } from './testkit.mjs';
 
 // The site's generator (backdrop.dev, src/themeExport/build.ts) is not in this repo, so its output for a few inputs
 // is kept in fixtures/template-parity.json. The live test below compares the two when the site repo sits next to
@@ -259,6 +260,26 @@ test('check-themes --dir takes the template path unless --as names a maintainer'
     const maintainer = run('--as', 'Basaltlabs-app');
     assert.match(maintainer, /\(maintainer: draw-only scan\)/);
     assert.ok(!maintainer.includes(NOT), maintainer);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+const HAS_CLAUDE = spawnSync('claude', ['--version'], { stdio: 'ignore', shell: process.platform === 'win32' }).status === 0;
+
+test('a clean template theme passes every check, claude plugin validate included', { skip: !HAS_CLAUDE && 'no Claude Code CLI', timeout: 300_000 }, () => {
+  // Validate runs only on a theme with no finding so far, from a scratch folder with a bare environment: this is
+  // the one test that sees it run and pass that way.
+  const dir = mkdtempSync(join(tmpdir(), 'template-clean-'));
+  try {
+    for (const [p, t] of Object.entries(templateFiles(SLOTS))) {
+      mkdirSync(dirname(join(dir, p)), { recursive: true });
+      writeFileSync(join(dir, p), t);
+    }
+    writeFileSync(join(dir, 'preview.png'), Buffer.from(png(160, 100).split(',')[1], 'base64'));
+    const r = spawnSync(process.execPath, [join(ROOT, 'scripts', 'check-themes.mjs'), '--dir', dir], { cwd: ROOT, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /^ok /m);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -46,13 +46,12 @@ export const isMaintainer = (authorId, maintainers) => maintainerById(authorId, 
 /**
  * How a theme under themes/<handle>/ is checked: 'maintainer' (the full draw-only scan) or 'template' (the theme must
  * be the template with only its slots filled in, and the scan as well). 'maintainer' only when the author is a
- * maintainer by numeric id and handle is that same maintainer's login, so a freed login taken over by someone else
+ * maintainer by numeric id and handle is a maintainer's login, so someone who takes over a freed maintainer login
  * gets the template. Fails closed: no handle, no id, or no maintainers list (null, when it could not be read).
  */
 export function reviewPath(handle, maintainers, authorId) {
-  if (typeof handle !== 'string' || !HANDLE.test(handle)) return 'template';
-  const m = maintainerById(authorId, maintainers);
-  return m && typeof m.login === 'string' && same(m.login, handle) ? 'maintainer' : 'template';
+  if (typeof handle !== 'string' || !HANDLE.test(handle) || !isMaintainer(authorId, maintainers)) return 'template';
+  return maintainers.some((m) => m && typeof m.login === 'string' && same(m.login, handle)) ? 'maintainer' : 'template';
 }
 
 /**
