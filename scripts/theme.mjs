@@ -709,7 +709,7 @@ function scanScenes(path, lx, ctx) {
       if ('([{'.includes(ch)) d++;
       else if (')]}'.includes(ch)) { if (d === 0) return q; d--; }
       else if (d === 0 && (ch === ',' || ch === ';')) return q;
-      else if (d === 0 && ch === '\n' && q > s && !/^\s*[-+*/%?:.|&=<>,]/.test(bare.slice(q + 1, q + 40))) return q;
+      else if (d === 0 && ch === '\n' && q > s && !CONTINUES.test(bare.slice(q + 1, q + 40))) return q;
     }
     return bare.length;
   };
@@ -725,7 +725,10 @@ function scanScenes(path, lx, ctx) {
     const rets = [...bare.slice(b0, b1).matchAll(/(?<![\w$.])return(?![\w$])\s*/g)];
     return rets.length > 0 && rets.every((r) => {
       const lit = lits.find((x) => x.lit.start === b0 + r.index + r[0].length);
-      return !!lit && ID_TEXT.test(lit.text) && /^[ \t]*(?:;|\}|\n|$)/.test(bare.slice(lit.lit.end, lit.lit.end + 20));
+      if (!lit) return false;
+      const after = bare.slice(lit.lit.end, lit.lit.end + 40);
+      // The literal ends the return: ; or } next, or a line break with no operator, call or index carrying it on.
+      return ID_TEXT.test(lit.text) && (/^[ \t]*(?:;|\})/.test(after) || (/^[ \t]*(?:\n|$)/.test(after) && !CONTINUES.test(after.replace(/^[ \t]*\n/, ''))));
     });
   };
   /** 'id' (a theme id the scan reads), 'scene' (a checked scene const), 'type' (a TS type) or 'unknown'. */
@@ -747,11 +750,13 @@ function scanScenes(path, lx, ctx) {
     if (call && match(bare, at + call[0].length - 1, 1) === at + expr.length - 1 && idFunction(call[1])) return 'id';
     return 'unknown';
   };
+  const objectConsts = new Set(); // top-level consts read as a backdrop object: checked once, so never changed
   const resolveObject = (s, e, hops = 0) => {
     const raw = bare.slice(s, e), expr = raw.trim(), at = s + raw.length - raw.trimStart().length;
     if (expr.startsWith('{')) return match(bare, at, 1) === at + expr.length - 1 ? at : -1;
     if (!IDENT.test(expr) || hops >= 4) return -1;
     const init = topConst(expr);
+    if (init >= 0) objectConsts.add(expr);
     return init < 0 ? -1 : resolveObject(init, exprEnd(init), hops + 1);
   };
   const LOOK_KEYS = { top: ['backdrop', 'scene', 'id', 'glass'], backdrop: ['scene', 'id', 'glass'] };
@@ -783,6 +788,17 @@ function scanScenes(path, lx, ctx) {
     if (o >= 0) checkLook(o, 'top', n, sink);
     else if (valueKind(a.at, a.at + a.text.length) !== 'id') out.push(`${path}:${n} passes ${sink} something the scan cannot read; write the backdrop out ({ backdrop: { scene: 'my-theme', glass } })`);
   }
+  // An object is checked where it is declared, so it may appear only there and where the engine is given it:
+  // LOOK.backdrop.scene = built, an export, or any other use could change it after the check.
+  for (const name of objectConsts) {
+    for (const m of bare.matchAll(new RegExp(`(?<![\\w$.])${esc(name)}(?![\\w$])`, 'g'))) {
+      const before = bare.slice(Math.max(0, m.index - 80), m.index), after = bare.slice(m.index + name.length, m.index + name.length + 12);
+      if (/(?<![\w$.])const\s+$/.test(before) && !/(?<![\w$.])export\s+const\s+$/.test(before)) continue;
+      if (/\$\s*\??\.\s*(?:theme\s*\??\.\s*set|ui\s*\??\.\s*backdrop)\s*(?:\?\.\s*)?\(\s*$/.test(before) && /^\s*\)/.test(after)) continue;
+      if (/(?<![\w$.])backdrop\s*:\s*$/.test(before) && /^\s*[,}]/.test(after)) continue;
+      out.push(`${path}:${atB(m.index)} uses ${name} other than where the engine is given it; a backdrop object is only declared and passed`);
+    }
+  }
   // Anywhere else, source is only an <Svg> attribute, and scene names a theme or a checked scene const.
   for (const m of bare.matchAll(/(?<=[{,]\s*)(source|scene)\s*(?::|(?=[,}]))/g)) {
     const n = atB(m.index);
@@ -806,6 +822,8 @@ function scanScenes(path, lx, ctx) {
 }
 
 const ID_TEXT = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
+// What at the start of the next line carries an expression on past a line break.
+const CONTINUES = /^\s*[-+*/%?:.|&=<>,([`]/;
 
 /** The index of the opener (`(` or `{`) that holds index k, or -1 when another bracket holds it first. */
 function enclosing(bare, k, opener) {

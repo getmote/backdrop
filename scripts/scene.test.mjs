@@ -206,8 +206,13 @@ const SINKS = [
   ['a function that sometimes returns an id', "await $.theme.set({ backdrop: { scene: pick2() } })", 'gives $.theme.set a scene that is not a theme id'],
   ['source in a hand-made element', "return { type: 'Svg', props: { source: built } }", 'puts source in an object'],
   ['scene in a hand-made element', "return { type: 'Backdrop', props: { scene: built } }", 'sets scene to something the scan cannot read'],
+  ['backdrop object changed after its check', 'LOOK.backdrop.scene = built\nawait $.theme.set(LOOK)', 'uses LOOK other than where the engine is given it'],
+  ['backdrop object handed elsewhere', 'keep(LOOK)\nawait $.theme.set(LOOK)', 'uses LOOK other than where the engine is given it'],
+  ['backdrop object exported', 'await $.theme.set(SHARED)', 'uses SHARED other than where the engine is given it'],
+  ['a return carried on to the next line', 'await $.theme.set({ backdrop: { scene: pick3() } })', 'gives $.theme.set a scene that is not a theme id'],
 ];
-const TOP = `${BUILT}let B = { scene: 'x' }\nfunction pick() { return built }\nfunction pick2() { if (e) return 'a'; return built }\nimport { SCENE } from './scene'\n`;
+const TOP = `${BUILT}let B = { scene: 'x' }\nfunction pick() { return built }\nfunction pick2() { if (e) return 'a'; return built }\nimport { SCENE } from './scene'\n`
+  + "const LOOK = { backdrop: { scene: 'x' } }\nexport const SHARED = { backdrop: { scene: 'x' } }\nfunction pick3() {\n  return 'x'\n    .replace('x', built)\n}\n";
 for (const [name, body, want] of SINKS) test(`rejects a scene handed to the engine: ${name}`, () => has(scanTheme(extra(handler(body, TOP))), want));
 
 test('a backdrop named by a theme id passes', () => {
