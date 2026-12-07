@@ -13,14 +13,16 @@ GitHub login:
 
 1. Fork this repo and add your file, or use Add file on GitHub, which forks for you.
 2. Open a pull request. Fill in the checklist in its description.
-3. CI checks it. Your first pull request here waits for a maintainer to approve the run, then the checks start.
+3. CI checks it. The `gate` check starts right away and decides whether it can merge. The `tests` check may wait
+   for a maintainer to approve the run.
 4. Maintainers decide what merges, and may reply with what to change.
 5. Merged means published. A bot then updates `index.json` and `.claude-plugin/marketplace.json`.
 
 ## Rules for every pull request
 
-- Change only files under your own login, in `themes/`, `motes/` and `makers/`. CI fails a pull request that
-  touches anything else, and `MAINTAINERS` is read from `main`, not from your branch.
+- Change only files under your own login, in `themes/`, `motes/` and `makers/`, as plain files (no links). CI
+  fails a pull request that touches anything else. The checks that decide are `main`'s own, never your branch's:
+  see [CI](docs/ci.md).
 - One theme, one Mote or your makers file per pull request is easiest to review.
 - Your own work, or work you have the right to share. Pull requests are public.
 - Leave `index.json` and `.claude-plugin/marketplace.json` alone: the bot writes them.

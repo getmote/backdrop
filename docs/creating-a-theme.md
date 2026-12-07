@@ -52,10 +52,13 @@ for byte, with only these values filled in:
 Text values hold letters, digits, single spaces and `. , : ; ! ? ' & ( ) + / _ -`, start with a letter or digit, and
 do not end in a space.
 
-CI reads these values from your files, writes the template again from them and compares each code file (Windows
-line ends count as plain ones). Any difference fails, and so does any other file, except `preview.png`, `README.md`,
-`LICENSE`, `.gitignore`, `scene.svg` and `.github/`. The rest of this guide explains what the template's code does;
-code of your own is open to maintainers' themes only. The draw-only rules below still run on every theme.
+CI reads these values from your files, writes the template again from them and compares each code file byte for
+byte. Code files use LF line ends, and a CR anywhere fails. On Windows, git may write CRs into your working copy
+(`core.autocrlf`) even though it commits LF, and the local check then reports them: commit your work, run
+`git config core.autocrlf false` in your theme repo, and check the files out again. Any difference fails, and so
+does any other file, except `preview.png`, `README.md`, `LICENSE`, `.gitignore`, `scene.svg` and `.github/`.
+The rest of this guide explains what the template's code does; code of your own is open to maintainers' themes
+only. The draw-only rules below still run on every theme.
 
 ## How a theme is built
 
@@ -358,8 +361,9 @@ Review is two things: the rules, checked by CI on every pull request, and the ma
   draw-only scan passes, `claude plugin validate` passes, and `preview.png` is a 16:10 PNG of at
   most 1 MB.
 
-The first time you open a pull request here, GitHub holds the checks until a maintainer approves the run. After
-that they start on their own.
+The `gate` check starts as soon as you open the pull request and is the one that decides. It runs `main`'s own
+checks, never code from your pull request ([how CI works](ci.md)). The `tests` check may wait for a maintainer to
+approve the run the first time.
 
 **Maintainers** decide what merges. They may look at the rendered preview (that it matches the theme, that chat
 text reads well over it, that it fits Backdrop) and reply with what to change.
