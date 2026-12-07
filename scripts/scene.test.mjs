@@ -247,6 +247,10 @@ test('glass is plain numbers and a #rrggbb tint, wherever it is written', () => 
     ["const t = THEMES[0]\n    t.glass.tint += 'x'", 'changes glass after it is written'],
     ["const t = { 'glass': x }", 'names glass as a quoted key'],
     ["const t = { ['glass']: x }", 'names glass as a quoted key'],
+    ["const t = { get glass() { return e.args } }\n    await $.theme.set({ backdrop: { scene: ID, glass: t.glass } })", 'uses glass other than as a plain key'],
+    ["class C { glass = e.args }\n    const t = new C()\n    await $.theme.set({ backdrop: { scene: ID, glass: t.glass } })", 'uses glass other than as a plain key'],
+    ["const t = { glass() { return 1 } }", 'uses glass other than as a plain key'],
+    ["let glass = e.args", 'uses glass other than as a plain key'],
     ["GL.tint = 'x'\n    await $.theme.set({ backdrop: { scene: ID, glass: GL } })", 'uses GL other than where the engine is given it'],
   ];
   for (const [body, finding] of bad) has(scanTheme(extra(handler(body, top))), finding);
