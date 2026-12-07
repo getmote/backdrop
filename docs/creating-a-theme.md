@@ -49,7 +49,8 @@ for byte, with only these values filled in:
 | version | `version` in `plugin.json` | three numbers, such as `0.2.0` |
 | scene | the literal in `hooks/scene.ts` | [the scene rules](#the-scene) |
 
-Text values hold letters, digits, single spaces and `. , : ; ! ? ' & ( ) + / _ -`, and start with a letter or digit.
+Text values hold letters, digits, single spaces and `. , : ; ! ? ' & ( ) + / _ -`, start with a letter or digit, and
+do not end in a space.
 
 CI reads these values from your files, writes the template again from them and compares each code file (Windows
 line ends count as plain ones). Any difference fails, and so does any other file, except `preview.png`, `README.md`,
@@ -224,7 +225,8 @@ the thing, or say so in the pull request.
   `Shader` are written as JSX tags, and `<Shader module="./scenes/x.ts">` names one code file in your theme. Markup
   such as `<svg>` or `<img>` is never written as JSX. Any `.svg` file in the repo is checked the same way.
 
-**Files:**
+**Files** (a community theme carries only [the template's files](#community-themes-are-the-template), which is
+stricter and wins; these rules are for every theme):
 
 - `hooks/hooks.json` holds only `{ "modules": [...] }`, each a code file in `hooks/`. No command hooks.
 - `.claude-plugin/plugin.json` uses only `name`, `displayName`, `version`, `description`, `author`, `license`,

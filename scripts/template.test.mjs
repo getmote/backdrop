@@ -1,17 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CODE_FILES, literal, matchTemplate, slotProblems, templateFiles, unliteral } from './template.mjs';
 import { scanTheme } from './theme.mjs';
 
 // The site's generator (backdrop.dev, src/themeExport/build.ts) is not in this repo, so its output for a few inputs
-// is kept in fixtures/template-parity.json. When build.ts changes, change templateFiles to match and write the
-// fixture again from build.ts (the live test below compares the two when the site repo sits next to this one, as
-// ../backdrop, or BACKDROP_SITE names it).
+// is kept in fixtures/template-parity.json. The live test below compares the two when the site repo sits next to
+// this one, as ../backdrop, or BACKDROP_SITE names its build.ts. When build.ts changes, change templateFiles to match,
+// then write the fixture again from build.ts, for the same inputs:
+//   UPDATE_TEMPLATE_PARITY=1 node --test scripts/template.test.mjs
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const PARITY = JSON.parse(readFileSync(join(ROOT, 'scripts', 'fixtures', 'template-parity.json'), 'utf8')).cases;
+const PARITY_FILE = join(ROOT, 'scripts', 'fixtures', 'template-parity.json');
+const PARITY_DOC = JSON.parse(readFileSync(PARITY_FILE, 'utf8'));
+const PARITY = PARITY_DOC.cases;
 const SITE = process.env.BACKDROP_SITE ?? join(ROOT, '..', 'backdrop', 'src', 'themeExport', 'build.ts');
 
 const PLAIN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><rect width="1600" height="1000" fill="#05070A"/></svg>';
@@ -35,6 +40,12 @@ test('templateFiles writes what the site writes (vendored fixture)', () => {
 test('templateFiles writes what the site writes (live, when the site repo is next to this one)', { skip: !existsSync(SITE) && 'no site repo' }, async () => {
   const { themeFiles } = await import(pathToFileURL(SITE).href);
   const pick = (o) => Object.fromEntries(CODE_FILES.map((p) => [p, o[p]]));
+  if (process.env.UPDATE_TEMPLATE_PARITY) {
+    const cases = PARITY.map(({ input }) => ({ input, files: pick(themeFiles(input)) }));
+    // Line and paragraph separators escaped, so the fixture holds no invisible characters.
+    const json = JSON.stringify({ ...PARITY_DOC, cases }, null, 2).replace(/[\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16)}`);
+    writeFileSync(PARITY_FILE, json + '\n');
+  }
   const inputs = [...PARITY.map((c) => c.input), SLOTS, { ...SLOTS, author: '', blurb: '', alt: undefined }, { ...SLOTS, id: 'zz', title: 'Zz', glass: { blur: 3, tint: '#FFFFFF', opacity: 0.07 } }];
   for (const input of inputs) assert.deepEqual(pick(themeFiles(input)), templateFiles(input), `${input.id}: site and registry differ`);
   for (const { input, files } of PARITY) assert.deepEqual(pick(themeFiles(input)), files, `${input.id}: the vendored fixture is stale`);
@@ -57,7 +68,7 @@ test('template output passes the draw-only scan too', () => {
 });
 
 test('the scene literal reads back exactly', () => {
-  for (const s of ['plain', 'a\\b', 'a`b', '${x}', '$${x}', '\\${', '\\`', '$', '{}', 'a b', '\\\\${']) {
+  for (const s of ['plain', 'a\\b', 'a`b', '${x}', '$${x}', '\\${', '\\`', '$', '{}', 'a\u2028b', '\\\\${']) {
     assert.equal(unliteral(literal(s)), s, JSON.stringify(s));
   }
   for (const bad of ['`', '${x}', 'a\\nb', 'a\\', '\\u0041', 'a\rb']) assert.equal(unliteral(bad), null, JSON.stringify(bad));
@@ -126,7 +137,7 @@ test('the id must be the entry id', () => {
 });
 
 test('slot values that try to break out are refused', () => {
-  const hostile = ['Night`)\nfetch(`x', 'a ${process.env.HOME}', 'Night "Train"', "x' + fetch('y') + '", 'a\\u0027', 'a\nconst x = 1', 'a b', 'a‮b', 'a */ x', '<Svg/>', 'a > b', 'a  b', ' a', 'a ', '$x', '#tag'];
+  const hostile = ['Night`)\nfetch(`x', 'a ${process.env.HOME}', 'Night "Train"', 'x" + fetch("y") + "', 'a\\u0027', 'a\nconst x = 1', 'a\u2028b', 'a\u202Eb', 'a */ x', '<Svg/>', 'a > b', 'a  b', ' a', 'a ', '$x', '#tag'];
   for (const v of hostile) {
     for (const slot of ['title', 'alt', 'author', 'blurb']) {
       assert.ok(slotProblems({ ...SLOTS, [slot]: v }).length, `${slot} ${JSON.stringify(v)} was allowed`);
@@ -183,4 +194,43 @@ test('a scene.ts that breaks out of its literal fails', () => {
 
 test('missing code files fail', () => {
   for (const p of CODE_FILES) fails(theme().filter((f) => f.path !== p), `${p} is missing`);
+});
+
+test('bytes that are not UTF-8 in a code file fail', () => {
+  fails(edit(theme(), 'hooks/scene.ts', (t) => t.replace('<rect', '<rect data-x="\uFFFD"')), 'not UTF-8');
+});
+
+test('an apostrophe in a text value stays inside its double-quoted string', () => {
+  const title = "x' + fetch('y') + 'z";
+  const files = templateFiles({ ...SLOTS, title });
+  assert.ok(files['hooks/register.tsx'].includes(`const TITLE = "${title}"
+`));
+  assert.deepEqual(matchTemplate(theme({ ...SLOTS, title })), []);
+  assert.deepEqual(scanTheme(asFiles(files)), []);
+});
+
+test('text values may end in any allowed character but a space', () => {
+  assert.deepEqual(slotProblems({ ...SLOTS, title: "Rock 'n'", alt: 'Waves, slow -', blurb: 'Rain,' }), []);
+  assert.deepEqual(matchTemplate(theme({ ...SLOTS, title: "Rock 'n'", blurb: 'Rain,' })), []);
+});
+
+test('check-themes --dir takes the template path unless --as names a maintainer', { timeout: 300_000 }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'template-cli-'));
+  try {
+    for (const [p, t] of [...Object.entries(templateFiles(SLOTS)), ['hooks/helper.ts', 'export const x = 1\n']]) {
+      mkdirSync(dirname(join(dir, p)), { recursive: true });
+      writeFileSync(join(dir, p), t);
+    }
+    const run = (...extra) => {
+      try { return execFileSync(process.execPath, [join(ROOT, 'scripts', 'check-themes.mjs'), '--base', 'HEAD', '--dir', dir, ...extra], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); }
+      catch (e) { return `${e.stdout ?? ''}${e.stderr ?? ''}`; }
+    };
+    const NOT = 'hooks/helper.ts is not part of the template';
+    for (const out of [run(), run('--as', 'mira')]) { assert.match(out, /\(community: the template/); assert.ok(out.includes(NOT), out); }
+    const maintainer = run('--as', 'Basaltlabs-app');
+    assert.match(maintainer, /\(maintainer: draw-only scan\)/);
+    assert.ok(!maintainer.includes(NOT), maintainer);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

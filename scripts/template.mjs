@@ -20,7 +20,7 @@ const TAIL = 'A Backdrop theme for Claude Desktop.';
 
 // Text slots: letters, marks, digits, spaces and a little punctuation. Nothing that ends a line or a comment, opens
 // a string, template or tag, escapes, or reorders text (bidi controls are \p{Cf}, which this leaves out).
-const TEXT = /^[\p{L}\p{M}\p{N}](?:[\p{L}\p{M}\p{N} .,:;!?'&()+/_-]*[\p{L}\p{M}\p{N}.!?)])?$/u;
+const TEXT = /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} .,:;!?'&()+/_-]*$/u;
 const TINT = /^#[0-9A-F]{6}$/;
 const VERSION = /^(?:0|[1-9]\d{0,3})\.(?:0|[1-9]\d{0,3})\.(?:0|[1-9]\d{0,3})$/;
 const LIMITS = { title: 40, alt: 120, author: 60, blurb: 160 };
@@ -31,8 +31,8 @@ function textProblems(name, value, optional) {
   if (!value) return optional ? [] : [`${name} is empty`];
   const out = [];
   if ([...value].length > LIMITS[name]) out.push(`${name} is over ${LIMITS[name]} characters`);
-  if (!TEXT.test(value) || /\s\s/.test(value)) {
-    out.push(`${name} ${JSON.stringify(value.slice(0, 60))} may hold only letters, digits, single spaces and . , : ; ! ? ' & ( ) + / _ -, starting with a letter or digit`);
+  if (!TEXT.test(value) || /\s\s|\s$/.test(value)) {
+    out.push(`${name} ${JSON.stringify(value.slice(0, 60))} may hold only letters, digits, single spaces and . , : ; ! ? ' & ( ) + / _ -, starting with a letter or digit and not ending in a space`);
   }
   return out;
 }
@@ -245,8 +245,11 @@ export function matchTemplate(files, { id } = {}) {
   for (const f of files) {
     if (f.path.startsWith('.github/') && !f.link) continue; // the repo's own CI, never loaded by Claude Code
     if (f.link) { out.push(`${f.path} is a symlink, which a theme may not ship`); continue; }
-    if (CODE_FILES.includes(f.path)) byPath.set(f.path, lf(f.text));
-    else if (!OTHER_FILES.includes(f.path)) {
+    if (CODE_FILES.includes(f.path)) {
+      // Read as UTF-8, where bytes that are not UTF-8 all become U+FFFD: refusing it keeps the compare byte for byte.
+      if (f.text.includes('\uFFFD')) out.push(`${f.path} holds bytes that are not UTF-8, or U+FFFD`);
+      byPath.set(f.path, lf(f.text));
+    } else if (!OTHER_FILES.includes(f.path)) {
       out.push(`${f.path} is not part of the template; a community theme carries only ${[...CODE_FILES, ...OTHER_FILES].join(', ')} (and .github/)`);
     }
   }

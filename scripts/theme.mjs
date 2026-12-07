@@ -861,7 +861,9 @@ function scanScenes(path, lx, ctx) {
   };
   const typeName = (name) => new RegExp(`(?<![\\w$.])(?:type|interface)\\s+${esc(name)}(?![\\w$])`).test(bare)
     && !new RegExp(`(?<![\\w$.])(?:const|let|var|function|class|enum)\\s+${esc(name)}(?![\\w$])`).test(bare);
-  for (const m of bare.matchAll(/(?<=[{,]\s*)glass\s*(?:(\?)?\s*:|(?=[,}]))/g)) {
+  const glassKeys = new Set();
+  for (const m of bare.matchAll(/(?<=[{,;]\s*)glass\s*(?:(\?)?\s*:|(?=[,}]))/g)) {
+    glassKeys.add(m.index);
     const n = atB(m.index);
     const open = enclosing(bare, m.index, '{');
     if (open < 0) continue;
@@ -881,6 +883,14 @@ function scanScenes(path, lx, ctx) {
   }
   for (const m of bare.matchAll(/(?:\?\.|\.)\s*glass\s*(?:\??\.\s*[A-Za-z_$][\w$]*\s*)?(?:\*\*|<<|>>>?|&&|\|\||\?\?|[-+*/%&|^])?=(?![=>])/g)) {
     out.push(`${path}:${atB(m.index)} changes glass after it is written; glass is written out once and passed as it is`);
+  }
+  // glass anywhere else (a getter, a method, a class field, a variable) could hand x.glass a value never checked.
+  for (const m of bare.matchAll(/(?<![\w$])glass(?![\w$])/g)) {
+    if (glassKeys.has(m.index)) continue;
+    let p = m.index - 1;
+    while (p >= 0 && /\s/.test(bare[p])) p--;
+    if (bare[p] === '.') continue; // x.glass or x?.glass: a read, and writes are findings above
+    out.push(`${path}:${atB(m.index)} uses glass other than as a plain key or x.glass; glass is written out as a key`);
   }
   for (const info of lits) {
     if (info.text !== 'glass') continue;
