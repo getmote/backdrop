@@ -188,6 +188,7 @@ function scanCode(path, text, ctx = sceneContext([{ path, text }])) {
   }
   for (const f of scanComputed(path, lexed, ctx)) out.add(f);
   for (const f of scanEngineValue(path, bare)) out.add(f);
+  for (const f of scanHandlers(path, bare, ctx.lits.get(path) ?? [], ownOn)) out.add(f);
   for (const f of scanScenes(path, lexed, ctx)) out.add(f);
   return [...out];
 }
@@ -230,15 +231,58 @@ function paramList(bare, open) {
   return !lead || /(?<![\w$.])async\s*$/.test(before);
 }
 
-/** True when name is declared once in the file, as `function name(`, and bound nowhere else. */
+/** True when name is declared once in the file, as `function name(` at the top, and bound nowhere else. */
 function ownFunction(bare, name) {
   const decls = [...bare.matchAll(new RegExp(`(?<![\\w$.])function\\s+${esc(name)}(?![\\w$])`, 'g'))];
   if (decls.length !== 1) return null;
   const at = decls[0].index;
+  if (depth(bare, at) !== 0) return null; // nested: a call elsewhere may reach another binding of the name
+  if (new RegExp(`(?<![\\w$.])import\\b[^;]*?(?<![\\w$.])${esc(name)}(?![\\w$])[^;]*?\\bfrom\\b`).test(bare)) return null;
   const blanked = bare.slice(0, at) + ' '.repeat(decls[0][0].length) + bare.slice(at + decls[0][0].length);
   if (rebound(blanked, name, -1)) return null;
   const open = bare.indexOf('(', at + decls[0][0].length);
   return /^\s*(?:<[^>]*>\s*)?\($/.test(bare.slice(at + decls[0][0].length, open + 1)) ? open : null;
+}
+
+/**
+ * on(event, [filter,] handler) is read by name: the handler is written inline and names the engine $ (or takes
+ * nothing), so every engine call in it is a $. call the rules can read. A call that names an event but is not on(...)
+ * is on under another name. on itself is only ever called, never handed on, except as the parameter register is given
+ * (unless the file has its own helper named on, as some scenes do).
+ */
+function scanHandlers(path, bare, lits, ownOn) {
+  const out = [];
+  const atB = lineStarts(bare);
+  for (const m of bare.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)\s*\(/g)) {
+    if (RESERVED.has(m[1]) || m[1] === 'function') continue;
+    const open = m.index + m[0].length - 1;
+    const args = listParts(bare, open).filter((x) => x.text.trim());
+    const first = args[0], at = first ? first.at + first.text.length - first.text.trimStart().length : -1;
+    const lit = first && /^\s*(['"`])\1\s*$/.test(first.text) ? lits.find((x) => x.lit.start === at) : null;
+    if (!lit || !/^[a-z]+(?:\.[a-z]+)+$/i.test(lit.text)) continue; // only calls that name an event
+    if (m[1] !== 'on') { out.push(`${path}:${atB(m.index)} calls ${m[1]}('${lit.text}', ...); themes call on(...) by that name so the scan can read every event`); continue; }
+    if (args.length < 2) continue;
+    const h = args[args.length - 1].text.trim();
+    if (/^(?:async\s+)?(?:function\s*[\w$]*\s*)?\(\s*(?:\$\s*[,):]|\))/.test(h)) continue;
+    out.push(`${path}:${atB(m.index)} passes on(...) a handler that does not name the engine $; write it inline, as ($, e, next) => ...`);
+  }
+  if (ownOn) return out;
+  for (const m of bare.matchAll(/(?<![\w$.])on(?![\w$])/g)) {
+    const k = m.index, rest = bare.slice(k + 2, k + 40);
+    if (/^\s*\(/.test(rest)) continue; // a call, read above
+    if (/^\s*=>/.test(rest)) continue; // register = on => ...
+    let p = k - 1;
+    while (p >= 0 && /\s/.test(bare[p])) p--;
+    const next = /^\s*(\S?)/.exec(rest)[1];
+    if ('({,'.includes(bare[p] ?? '-') && '),}:'.includes(next || '-')) {
+      const paren = enclosing(bare, k, '(');
+      const brace = paren < 0 ? enclosing(bare, k, '{') : -1;
+      const outer = brace >= 0 ? enclosing(bare, brace, '(') : paren;
+      if (outer >= 0 && paramList(bare, outer)) continue; // (on) => or ({ on }) =>
+    }
+    out.push(`${path}:${atB(k)} uses on as a value; themes call on(...) by that name so the scan can read every event`);
+  }
+  return out;
 }
 
 /**

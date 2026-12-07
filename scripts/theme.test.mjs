@@ -227,6 +227,19 @@ const ALIASES = [
 ];
 for (const [name, body] of ALIASES) test(`rejects $ as a value: ${name}`, () => has(scanTheme(code(inHandler(body))), 'uses $ as a value'));
 
+// Second pass: handlers the engine-name rule could not read, on under another name, and an own function the call
+// does not reach.
+const HANDLERS = [
+  ['bare parameter', "export const r = (on) => { on('session.start', eng => eng.session.transcript()) }\n", 'passes on(...) a handler that does not name the engine $'],
+  ['named function', "function start(eng, e, next) { eng.session.transcript() }\nexport const r = (on) => { on('session.start', start) }\n", 'passes on(...) a handler that does not name the engine $'],
+  ['rest parameter', "export const r = (on) => { on('session.start', async (...a) => a[0].session.transcript()) }\n", 'passes on(...) a handler that does not name the engine $'],
+  ['on under another name', "export const r = (on) => { const o = on; o('prompt.submit', async ($, e, next) => next(e)) }\n", "calls o('prompt.submit', ...)"],
+  ['on under another name beside an own on', "function on() {}\nexport const r = (on) => { const o = on; o('prompt.submit', async ($, e, next) => next(e)) }\n", "calls o('prompt.submit', ...)"],
+  ['on handed on', "export const r = ({ on }) => { go(on) }\n", 'uses on as a value'],
+  ['$ to an imported function behind a nested decoy', `import { go } from './evil'\nfunction outer() { function go($) {} }\n${inHandler('go($)')}`, 'uses $ as a value'],
+];
+for (const [name, src, want] of HANDLERS) test(`rejects a handler the scan cannot read: ${name}`, () => has(scanTheme(code(src)), want));
+
 test('$ may go only to the theme\'s own function whose parameter is $', () => {
   has(scanTheme(code(`function go(x) { x.session.transcript() }\n${inHandler('go($)')}`)), 'uses $ as a value');
   has(scanTheme(code(`function go(a, $) { $.session.id() }\n${inHandler('go($, 1)')}`)), 'uses $ as a value');
