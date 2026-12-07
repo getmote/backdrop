@@ -275,8 +275,16 @@ function scanEngineValue(path, bare) {
   return out;
 }
 
-// Before a `[`, these words start an array or a type, not a property read.
-const NOT_MEMBER = new Set([...REGEX_KEYWORDS, 'const', 'let', 'var', 'extends', 'keyof', 'readonly', 'as', 'satisfies', 'is', 'infer', 'unique']);
+// Before a `[`, these words start an array or a type, not a property read. The reserved ones can never name a value;
+// the others can, so they count only while the file binds no value by that name.
+const RESERVED = new Set(['return', 'typeof', 'void', 'case', 'do', 'else', 'in', 'new', 'delete', 'throw', 'yield', 'await', 'instanceof', 'const', 'let', 'var', 'extends']);
+const CONTEXTUAL = new Set(['of', 'keyof', 'readonly', 'as', 'satisfies', 'is', 'infer', 'unique']);
+const NOT_MEMBER = new Set([...RESERVED, ...CONTEXTUAL]);
+/** True when the file binds a value named word: a declaration, an import, or a parameter. */
+function bindsName(bare, word) {
+  const id = `(?<![\\w$.])${esc(word)}(?![\\w$])`;
+  return new RegExp(`(?:const|let|var|function|class)\\s+${id}|import\\b[^;]*?${id}[^;]*?\\bfrom\\b|[(,{]\\s*${id}\\s*[,)}:=]|${id}\\s*=>`).test(bare);
+}
 const esc = (name) => name.replace(/\$/g, '\\$');
 
 /** True when the `[` at k (its `]` at close) reads a property: x[k], x?.[k], x![k], or a computed key in an object. */
@@ -288,7 +296,12 @@ function isAccess(bare, k, close) {
   if (/[\w$]/.test(c)) {
     let w = p;
     while (w >= 0 && /[\w$]/.test(bare[w])) w--;
-    return !NOT_MEMBER.has(bare.slice(w + 1, p + 1));
+    const word = bare.slice(w + 1, p + 1);
+    let d = w;
+    while (d >= 0 && /\s/.test(bare[d])) d--;
+    if (bare[d] === '.') return true; // x.return[k], x.of[k]: a property, whatever its name
+    if (RESERVED.has(word)) return false;
+    return !(CONTEXTUAL.has(word) && !bindsName(bare, word));
   }
   if (c === '.') return bare[p - 1] === '?';
   if (c === '!') {
@@ -301,24 +314,41 @@ function isAccess(bare, k, close) {
 }
 
 /**
- * True when name is only ever a for-loop counter: every declaration is `for (let name = <whole number>;`, and it is
- * changed only by ++, --, or op= with a whole number. Then name[...] arithmetic with it is a number.
+ * Where name is a for-loop counter: every declaration is `for (let name = <whole number>;`, and it is changed only by
+ * ++, --, or op= with a whole number. The loops it counts in, as [from, to] ranges, or null. Inside them name[...]
+ * arithmetic with it is a number; outside them the name could be something else (an import, a global).
  */
-function isCounter(bare, name) {
+function counterLoops(bare, name) {
   const id = `(?<![\\w$.])${esc(name)}(?![\\w$])`;
-  const heads = [...bare.matchAll(new RegExp(`for\\s*\\(\\s*let\\s+${esc(name)}\\s*=\\s*\\d+\\s*;`, 'g'))];
-  if (!heads.length) return false;
+  const heads = [...bare.matchAll(new RegExp(`(?<![\\w$.])for\\s*\\(\\s*let\\s+${esc(name)}\\s*=\\s*\\d+\\s*;`, 'g'))];
+  if (!heads.length) return null;
+  const loops = [];
+  for (const h of heads) {
+    const close = match(bare, h.index + h[0].indexOf('('), 1);
+    if (close < 0) return null;
+    let q = close + 1;
+    while (q < bare.length && /\s/.test(bare[q])) q++;
+    let end = bare[q] === '{' ? match(bare, q, 1) : -1;
+    if (bare[q] !== '{') {
+      for (let r = q, dd = 0; r < bare.length; r++) {
+        if ('([{'.includes(bare[r])) dd++;
+        else if (')]}'.includes(bare[r])) { if (dd === 0) { end = r; break; } dd--; }
+        else if (dd === 0 && (bare[r] === ';' || bare[r] === '\n')) { end = r; break; }
+      }
+    }
+    loops.push([h.index, end < 0 ? bare.length : end]);
+  }
   let b = bare;
   for (const h of heads) {
     const s = h.index + h[0].indexOf('let'), e = h.index + h[0].length - 1;
     b = b.slice(0, s) + ' '.repeat(e - s) + b.slice(e);
   }
-  if (rebound(b, name, -1)) return false;
+  if (rebound(b, name, -1)) return null;
   for (const m of b.matchAll(new RegExp(`${id}\\s*(?:\\*\\*|<<|>>>?|&&|\\|\\||\\?\\?|[-+*/%&|^])=(?!=)\\s*([^;,)\\n]*)`, 'g'))) {
-    if (!/^\d+\s*$/.test(m[1])) return false;
+    if (!/^\d+\s*$/.test(m[1])) return null;
   }
-  if (new RegExp(`${id}\\s+(?:of|in)(?![\\w$])`).test(b)) return false;
-  // Inside a destructuring assignment: [name] = ... or ({ a: name } = ...).
+  if (new RegExp(`${id}\\s+(?:of|in)(?![\\w$])`).test(b)) return null;
+  // Inside a destructuring assignment: [name] = ..., ({ a: name } = ...), for ([name] of ...).
   for (const m of b.matchAll(new RegExp(id, 'g'))) {
     for (let q = m.index - 1, d = 0; q >= 0; q--) {
       const ch = b[q];
@@ -327,11 +357,11 @@ function isCounter(bare, name) {
         if (d > 0) { d--; continue; }
         if (ch === '(') break;
         const c = match(b, q, 1);
-        if (c >= 0 && !(ch === '[' && isAccess(b, q, c)) && /^\s*=(?![=>])/.test(b.slice(c + 1, c + 8))) return false;
+        if (c >= 0 && !(ch === '[' && isAccess(b, q, c)) && /^\s*(?:=(?![=>])|(?:of|in)(?![\w$]))/.test(b.slice(c + 1, c + 8))) return null;
       }
     }
   }
-  return true;
+  return loops;
 }
 
 /**
@@ -345,9 +375,9 @@ function scanComputed(path, lx, ctx) {
   const atB = lineStarts(bare);
   const lits = ctx.lits.get(path) ?? [];
   const counters = new Map();
-  const counter = (name) => {
-    if (!counters.has(name)) counters.set(name, isCounter(bare, name));
-    return counters.get(name);
+  const counter = (name, at) => {
+    if (!counters.has(name)) counters.set(name, counterLoops(bare, name));
+    return !!counters.get(name)?.some(([from, to]) => at > from && at < to);
   };
   for (let k = bare.indexOf('['); k >= 0; k = bare.indexOf('[', k + 1)) {
     const close = match(bare, k, 1);
@@ -364,7 +394,7 @@ function scanComputed(path, lx, ctx) {
     if (/^[A-Za-z_$][\w$]*\s*:\s*(?:string|number|symbol)$/.test(inner)) continue; // { [key: string]: T }
     if (/^[A-Za-z_$][\w$]*\s+in\s+(?:keyof\s+)?[A-Za-z_$][\w$.]*$/.test(inner)) continue; // { [K in keyof T]: ... }
     const names = inner.match(/[A-Za-z_$][\w$]*/g) ?? [];
-    if (/^[\s\d+\-*/%()]*$/.test(inner.replace(/[A-Za-z_$][\w$]*/g, '')) && names.every(counter)) continue;
+    if (/^[\s\d+\-*/%()]*$/.test(inner.replace(/[A-Za-z_$][\w$]*/g, '')) && names.every((name) => counter(name, k))) continue;
     out.push(`${path}:${atB(k)} reads a property by a computed key ([${inner.length > 40 ? `${inner.slice(0, 40)}...` : inner}]); themes write names out (x.name) or index with a number or a for-loop counter`);
   }
   return out;
