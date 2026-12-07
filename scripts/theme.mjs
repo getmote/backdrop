@@ -187,12 +187,96 @@ function scanCode(path, text, ctx = sceneContext([{ path, text }])) {
     if (!importAllowed(m[2])) out.add(`${path}:${atP(m.index)} imports ${m[2]}, which themes may not use`);
   }
   for (const f of scanComputed(path, lexed, ctx)) out.add(f);
+  for (const f of scanEngineValue(path, bare)) out.add(f);
   for (const f of scanScenes(path, lexed, ctx)) out.add(f);
   return [...out];
 }
 
+/** The index of the `(` that holds index k, or -1 when k sits in [ ] or { } first, or at the top. */
+function enclosingParen(bare, k) {
+  for (let q = k - 1, d = 0; q >= 0; q--) {
+    const ch = bare[q];
+    if (ch === ')' || ch === ']' || ch === '}') d++;
+    else if (ch === '(' || ch === '[' || ch === '{') {
+      if (d > 0) { d--; continue; }
+      return ch === '(' ? q : -1;
+    }
+  }
+  return -1;
+}
+
+/** The pieces of the list between the `(` at open and its `)`, split at top-level commas, with where each starts. */
+function listParts(bare, open) {
+  const close = match(bare, open, 1), parts = [];
+  if (close < 0) return parts;
+  let from = open + 1, d = 0;
+  for (let q = open + 1; q <= close; q++) {
+    const ch = bare[q];
+    if ('([{'.includes(ch)) d++;
+    else if (q < close && ')]}'.includes(ch)) d--;
+    if ((ch === ',' && d === 0) || q === close) { parts.push({ at: from, text: bare.slice(from, q) }); from = q + 1; }
+  }
+  return parts;
+}
+
+/** True when the `(` at open is a parameter list: of an arrow ((...) =>) or after function. */
+function paramList(bare, open) {
+  const close = match(bare, open, 1);
+  if (close < 0) return false;
+  const before = bare.slice(Math.max(0, open - 80), open);
+  if (/(?<![\w$.])function\s*[\w$]*\s*$/.test(before)) return true;
+  if (!/^\s*=>/.test(bare.slice(close + 1, close + 8))) return false;
+  const lead = /([\w$)\]])\s*$/.exec(before);
+  return !lead || /(?<![\w$.])async\s*$/.test(before);
+}
+
+/** True when name is declared once in the file, as `function name(`, and bound nowhere else. */
+function ownFunction(bare, name) {
+  const decls = [...bare.matchAll(new RegExp(`(?<![\\w$.])function\\s+${esc(name)}(?![\\w$])`, 'g'))];
+  if (decls.length !== 1) return null;
+  const at = decls[0].index;
+  const blanked = bare.slice(0, at) + ' '.repeat(decls[0][0].length) + bare.slice(at + decls[0][0].length);
+  if (rebound(blanked, name, -1)) return null;
+  const open = bare.indexOf('(', at + decls[0][0].length);
+  return /^\s*(?:<[^>]*>\s*)?\($/.test(bare.slice(at + decls[0][0].length, open + 1)) ? open : null;
+}
+
+/**
+ * The engine is $ and is only ever used as $.ns.method: a handler's parameter, or a parameter of the theme's own
+ * function, named $, and passed to such a function. $ as a value anywhere else (assigned, passed elsewhere, put in
+ * an array or object, returned, spread) would let a call get past the engine rules under another name.
+ */
+function scanEngineValue(path, bare) {
+  const out = [];
+  const atB = lineStarts(bare);
+  for (const m of bare.matchAll(/(?<![\w$])\$(?![\w$])/g)) {
+    const k = m.index, rest = bare.slice(k + 1, k + 40);
+    if (rest[0] === '{') continue; // ${ in a template
+    if (/^\s*(?:\?\.|\.)\s*[A-Za-z_]/.test(rest)) continue; // $.ns.method, read by the engine rules
+    if (/^\s*(?:\?\.\s*)?\[/.test(rest)) continue; // $[...] has its own finding
+    let p = k - 1;
+    while (p >= 0 && /\s/.test(bare[p])) p--;
+    const prev = bare[p] ?? '', next = /^\s*(\S?)/.exec(rest)[1];
+    if ((prev === '(' || prev === ',') && [',', ')', ':'].includes(next)) {
+      const open = enclosingParen(bare, k);
+      if (open >= 0 && paramList(bare, open)) continue;
+      if (open >= 0 && next !== ':') {
+        const callee = /(?<![\w$.?])([A-Za-z_$][\w$]*)\s*$/.exec(bare.slice(Math.max(0, open - 80), open));
+        const decl = callee && !NOT_MEMBER.has(callee[1]) ? ownFunction(bare, callee[1]) : null;
+        if (decl !== null) {
+          const index = listParts(bare, open).findIndex((x) => k >= x.at && k < x.at + x.text.length);
+          const param = listParts(bare, decl)[index]?.text.trim() ?? '';
+          if (/^\$(?![\w$])\s*(?::|$)/.test(param)) continue;
+        }
+      }
+    }
+    out.push(`${path}:${atB(k)} uses $ as a value; themes call the engine as $.ns.method, and pass $ only to their own functions whose parameter is $`);
+  }
+  return out;
+}
+
 // Before a `[`, these words start an array or a type, not a property read.
-const NOT_MEMBER = new Set([...REGEX_KEYWORDS, 'extends', 'keyof', 'readonly', 'as', 'satisfies', 'is', 'infer', 'unique']);
+const NOT_MEMBER = new Set([...REGEX_KEYWORDS, 'const', 'let', 'var', 'extends', 'keyof', 'readonly', 'as', 'satisfies', 'is', 'infer', 'unique']);
 const esc = (name) => name.replace(/\$/g, '\\$');
 
 /** True when the `[` at k (its `]` at close) reads a property: x[k], x?.[k], x![k], or a computed key in an object. */

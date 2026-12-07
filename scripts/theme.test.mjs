@@ -198,9 +198,40 @@ test('numbers, plain names, loop counters and types may index', () => {
     'type L = Parameters<typeof g>[0]',
     'for (let i = 0; i < 3; i++) { a[i] = b[i * 2 + 1]; for (let j = 0; j < 2; j++) c[j - 1] = a[i + j] }',
     'for (let i = 0; i < 3; i += 2) a[i]',
+    'const [p, q] = [1, 2]',
+    'for (const [m, n] of pairs) a[0] = m + n',
     '',
   ].join('\n');
   assert.deepEqual(scanTheme(code(src)), []);
+});
+
+// Review finding: $ under another name got past the engine rules (const e = $; e.session.transcript()).
+const inHandler = (body) => `export const register = (on) => {\n  on('session.start', async ($, e, next) => {\n    ${body}\n    return next(e)\n  })\n}\n`;
+const ALIASES = [
+  ['assigned', 'const x = $; x.session.transcript()'],
+  ['in an array', 'const [x] = [$]; x.session.transcript()'],
+  ['in an object', 'const o = { $ }; o.$.session.transcript()'],
+  ['returned', 'return $'],
+  ['spread', 'f(...[$])'],
+  ['passed to a function declared elsewhere', 'go($)'],
+  ['passed to a built-in', 'Object.values($)'],
+  ['passed to a method', 'obj.go($)'],
+  ['passed by optional call', 'go?.($)'],
+  ['in parentheses that look like arrow parameters', 'const y = c ? ($) : x => 0'],
+  ['tested in an if', 'if ($) next(e)'],
+];
+for (const [name, body] of ALIASES) test(`rejects $ as a value: ${name}`, () => has(scanTheme(code(inHandler(body))), 'uses $ as a value'));
+
+test('$ may go only to the theme\'s own function whose parameter is $', () => {
+  has(scanTheme(code(`function go(x) { x.session.transcript() }\n${inHandler('go($)')}`)), 'uses $ as a value');
+  has(scanTheme(code(`function go(a, $) { $.session.id() }\n${inHandler('go($, 1)')}`)), 'uses $ as a value');
+  has(scanTheme(code(`function go($) { $.session.id() }\nlet other = 1\ngo = other\n${inHandler('go($)')}`)), 'uses $ as a value');
+  const own = [
+    'function go($) { $.session.id() }',
+    'async function go2(a: string, $: any) { await $.session.id() }',
+    inHandler('go($); await go2("x", $); const s = `${e}`'),
+  ].join('\n');
+  assert.deepEqual(scanTheme(code(own)), []);
 });
 
 test('names that only look like the decoders are not findings', () => {
