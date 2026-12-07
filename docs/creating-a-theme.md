@@ -167,16 +167,27 @@ the thing, or say so in the pull request.
 **How the code is written, so the scan can read it:**
 
 - The engine parameter is called `$`, and every call is spelled out (`$.theme.set(...)`): no `$[...]`, and no
-  destructuring of `$`.
+  destructuring of `$`. `$` is never a value: not assigned, returned, put in an array or object, or passed on,
+  except to your own function in the same file whose parameter there is also called `$`.
+- The backdrop is given by name. What `$.theme.set` (or `$.ui.backdrop`) gets is written out, inline or as a
+  top-level `const`, with only `backdrop`, `scene`, `id` and `glass`, and `scene` and `id` are your theme id: a plain
+  string, a top-level `const` set to one, or a call of your own function whose every `return` is a plain id. The scene
+  itself reaches the engine only as `<Svg source={SCENE} />`. `source` is never a key in an object.
+- Property names are written out (`x.name`). A computed key (`x[k]`) is a whole number, a plain string naming an
+  allowed property, or arithmetic on a `for (let i = 0; ...)` counter.
 - `on(...)` keeps its name, and each event name is a plain string.
 - Imports are relative (`./scene`) or from `claude-code`. No other packages, no `require`, no `import(...)`.
 - Readable source: no line of code over 500 characters, strings closed on the line they open, no escapes outside
   strings. Long SVG belongs inside a string or template literal, where line length does not count.
 - None of these names in code: `eval`, `Function`, `process`, `global`, `globalThis`, `fetch`, `XMLHttpRequest`,
   `WebSocket`, `EventSource`, `sendBeacon`, `require`, `importScripts`, `Worker`, `SharedWorker`, `Reflect`, `Proxy`,
-  `constructor`, `prototype`, `__proto__`, `getBuiltinModule`, `Deno`, `Bun`.
+  `constructor`, `prototype`, `__proto__`, `getBuiltinModule`, `Deno`, `Bun`, and nothing that decodes text at run
+  time: `fromCharCode`, `fromCodePoint`, `atob`, `btoa`, `decodeURI`, `decodeURIComponent`, `unescape`, `TextDecoder`,
+  `Buffer`. No `import.meta`.
 - None of these property names: `.http`, `.https`, `.process`, `.fs`, `.env`, `.spawn`, `.shell`, `.net`,
-  `.socket`, `.mcp`, `.permission`, `.permissions`, `.clipboard`.
+  `.socket`, `.mcp`, `.permission`, `.permissions`, `.clipboard`, `.getPrototypeOf`, `.setPrototypeOf`,
+  `.defineProperty`, `.defineProperties`, `.getOwnPropertyDescriptor`, `.getOwnPropertyDescriptors`, `.call`,
+  `.apply`, `.bind`.
 - The scene follows [the scene rules](#the-scene): one plain literal, drawn as `<Svg source={SCENE} />`, with
   `const { Svg } = $.ui.resolve(e)` (parts taken by name: `Svg`, `Shader`, `Box`, `Text`, `Button`). `Svg` and
   `Shader` are written as JSX tags, and `<Shader module="./scenes/x.ts">` names one code file in your theme. Markup
