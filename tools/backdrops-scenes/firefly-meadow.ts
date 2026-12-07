@@ -10,7 +10,7 @@
 // small cross of cells switched on and off, never faded. Every grey is mapped to its ink by the shared dither (see
 // dither.ts), and every motion steps on its 12 fps clock.
 
-import { CRISP_CSS, FPS, type Lit, band, bayerPattern, cellRules, crisp, crispFilter, delayFor, ditherFilter, grey, ink, lift, num, palette, rnd, settle } from './dither'
+import { CRISP_CSS, FPS, type Lit, band, bayerPattern, cellRules, crisp, crispFilter, delayFor, ditherFilter, grey, ink, lift, num, palette, rnd, settle } from './dither.ts'
 
 const VW = 1440
 const VH = 900
@@ -692,7 +692,4 @@ function build(): string {
   )
 }
 
-export const SUMMER = build()
-
-/** The glass this scene is meant to sit under: the deep blue of the sky overhead as the tint. */
-export const SUMMER_GLASS = { blur: 20, tint: '#0A1230', opacity: 0.54 }
+export const SCENE = build()
