@@ -128,13 +128,21 @@ const importAllowed = (spec) => spec.startsWith('./') || spec.startsWith('../') 
 
 // Names a theme never needs, wherever they appear in code (strings and comments are already taken out). The second
 // line decodes text at run time, which would let a theme build an address the scan never reads.
-const BANNED_NAMES = new RegExp(`(?<![\\w$])(${[
+const NAMES_BANNED = [
   'process', 'global', 'globalThis', 'fetch', 'Function', 'constructor', '__proto__', 'prototype', 'Reflect', 'Proxy', 'getBuiltinModule', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'sendBeacon', 'eval', 'require', 'importScripts', 'Worker', 'SharedWorker', 'Deno', 'Bun',
   'fromCharCode', 'fromCodePoint', 'atob', 'btoa', 'decodeURI', 'decodeURIComponent', 'unescape', 'TextDecoder', 'Buffer',
-].join('|')})(?![\\w$])`, 'g');
+];
+const BANNED_NAMES = new RegExp(`(?<![\\w$])(${NAMES_BANNED.join('|')})(?![\\w$])`, 'g');
 // Property names that mean more than drawing, on any receiver. Kept to names that are never plain data, so a
-// scene's own `one.tool` or `re.exec(s)` is not a finding.
-const BANNED_PROPS = /(?:\?\.|\.)\s*(https?|process|fs|env|spawn|shell|net|socket|mcp|permissions?|clipboard)(?![\w$])/g;
+// scene's own `one.tool` or `re.exec(s)` is not a finding. The second line reaches the prototype chain or calls a
+// function some other way.
+const PROPS_BANNED = [
+  'https', 'http', 'process', 'fs', 'env', 'spawn', 'shell', 'net', 'socket', 'mcp', 'permissions', 'permission', 'clipboard',
+  'getPrototypeOf', 'setPrototypeOf', 'defineProperty', 'defineProperties', 'getOwnPropertyDescriptor', 'getOwnPropertyDescriptors', 'call', 'apply', 'bind',
+];
+const BANNED_PROPS = new RegExp(`(?:\\?\\.|\\.)\\s*(${PROPS_BANNED.join('|')})(?![\\w$])`, 'g');
+// A key written as a string ('name') is read like .name, so these may not be keys either.
+const KEYS_BANNED = new Set([...NAMES_BANNED, ...PROPS_BANNED]);
 // A handler's first parameter is the engine, and it is called $ so every engine call can be read.
 const HANDLER_PARAM = /(?:^|[^\w$.])on\s*\(\s*(['"`])[^'"`]*\1\s*,\s*(?:\{[^{}]*\}\s*,\s*)?(?:async\s+)?(?:function\s*[\w$]*\s*)?\(\s*(?!\$\s*[,):])([A-Za-z_][\w$]*)/g;
 const TS_TYPES = 'number|string|boolean|any|unknown|object|never|void|bigint|symbol';
@@ -178,8 +186,104 @@ function scanCode(path, text, ctx = sceneContext([{ path, text }])) {
   for (const m of [...plain.matchAll(/(?<![\w$])from\s*(['"])([^'"\n]+)\1/g), ...plain.matchAll(/(?<![\w$.])import\s*(['"])([^'"\n]+)\1/g)]) {
     if (!importAllowed(m[2])) out.add(`${path}:${atP(m.index)} imports ${m[2]}, which themes may not use`);
   }
+  for (const f of scanComputed(path, lexed, ctx)) out.add(f);
   for (const f of scanScenes(path, lexed, ctx)) out.add(f);
   return [...out];
+}
+
+// Before a `[`, these words start an array or a type, not a property read.
+const NOT_MEMBER = new Set([...REGEX_KEYWORDS, 'extends', 'keyof', 'readonly', 'as', 'satisfies', 'is', 'infer', 'unique']);
+const esc = (name) => name.replace(/\$/g, '\\$');
+
+/** True when the `[` at k (its `]` at close) reads a property: x[k], x?.[k], x![k], or a computed key in an object. */
+function isAccess(bare, k, close) {
+  let p = k - 1;
+  while (p >= 0 && /\s/.test(bare[p])) p--;
+  const c = bare[p] ?? '';
+  if (c === '{' || c === ',') return /^\s*:/.test(bare.slice(close + 1, close + 40)); // { [k]: v }, also in a pattern
+  if (/[\w$]/.test(c)) {
+    let w = p;
+    while (w >= 0 && /[\w$]/.test(bare[w])) w--;
+    return !NOT_MEMBER.has(bare.slice(w + 1, p + 1));
+  }
+  if (c === '.') return bare[p - 1] === '?';
+  if (c === '!') {
+    let q = p - 1;
+    while (q >= 0 && /\s/.test(bare[q])) q--;
+    return /[\w$)\]]/.test(bare[q] ?? '');
+  }
+  if (c === '>') return p === k - 1 && bare[p - 1] !== '=';
+  return c !== '' && ")]}'\"`/".includes(c);
+}
+
+/**
+ * True when name is only ever a for-loop counter: every declaration is `for (let name = <whole number>;`, and it is
+ * changed only by ++, --, or op= with a whole number. Then name[...] arithmetic with it is a number.
+ */
+function isCounter(bare, name) {
+  const id = `(?<![\\w$.])${esc(name)}(?![\\w$])`;
+  const heads = [...bare.matchAll(new RegExp(`for\\s*\\(\\s*let\\s+${esc(name)}\\s*=\\s*\\d+\\s*;`, 'g'))];
+  if (!heads.length) return false;
+  let b = bare;
+  for (const h of heads) {
+    const s = h.index + h[0].indexOf('let'), e = h.index + h[0].length - 1;
+    b = b.slice(0, s) + ' '.repeat(e - s) + b.slice(e);
+  }
+  if (rebound(b, name, -1)) return false;
+  for (const m of b.matchAll(new RegExp(`${id}\\s*(?:\\*\\*|<<|>>>?|&&|\\|\\||\\?\\?|[-+*/%&|^])=(?!=)\\s*([^;,)\\n]*)`, 'g'))) {
+    if (!/^\d+\s*$/.test(m[1])) return false;
+  }
+  if (new RegExp(`${id}\\s+(?:of|in)(?![\\w$])`).test(b)) return false;
+  // Inside a destructuring assignment: [name] = ... or ({ a: name } = ...).
+  for (const m of b.matchAll(new RegExp(id, 'g'))) {
+    for (let q = m.index - 1, d = 0; q >= 0; q--) {
+      const ch = b[q];
+      if (ch === ')' || ch === ']' || ch === '}') d++;
+      else if (ch === '(' || ch === '[' || ch === '{') {
+        if (d > 0) { d--; continue; }
+        if (ch === '(') break;
+        const c = match(b, q, 1);
+        if (c >= 0 && !(ch === '[' && isAccess(b, q, c)) && /^\s*=(?![=>])/.test(b.slice(c + 1, c + 8))) return false;
+      }
+    }
+  }
+  return true;
+}
+
+/**
+ * Computed property reads. A key the scan cannot read could name anything ('constr' + 'uctor' reaches Function), so
+ * a key must be a whole number, a plain string naming a property that is not banned, or arithmetic on for-loop
+ * counters. A type's index signature or mapped key is not code and passes.
+ */
+function scanComputed(path, lx, ctx) {
+  const out = [];
+  const { bare } = lx;
+  const atB = lineStarts(bare);
+  const lits = ctx.lits.get(path) ?? [];
+  const counters = new Map();
+  const counter = (name) => {
+    if (!counters.has(name)) counters.set(name, isCounter(bare, name));
+    return counters.get(name);
+  };
+  for (let k = bare.indexOf('['); k >= 0; k = bare.indexOf('[', k + 1)) {
+    const close = match(bare, k, 1);
+    if (close < 0 || !isAccess(bare, k, close)) continue;
+    const raw = bare.slice(k + 1, close), inner = raw.trim();
+    if (inner === '' || /^\d+$/.test(inner)) continue;
+    if (/^(['"`])\1$/.test(inner)) {
+      const at = k + 1 + raw.length - raw.trimStart().length;
+      const lit = lits.find((x) => x.lit.start === at);
+      if (lit && IDENT.test(lit.text) && !KEYS_BANNED.has(lit.text)) continue;
+      out.push(`${path}:${atB(k)} reads a property by a string key (${lit && IDENT.test(lit.text) ? lit.text : 'not a plain name'}), which themes may not use`);
+      continue;
+    }
+    if (/^[A-Za-z_$][\w$]*\s*:\s*(?:string|number|symbol)$/.test(inner)) continue; // { [key: string]: T }
+    if (/^[A-Za-z_$][\w$]*\s+in\s+(?:keyof\s+)?[A-Za-z_$][\w$.]*$/.test(inner)) continue; // { [K in keyof T]: ... }
+    const names = inner.match(/[A-Za-z_$][\w$]*/g) ?? [];
+    if (/^[\s\d+\-*/%()]*$/.test(inner.replace(/[A-Za-z_$][\w$]*/g, '')) && names.every(counter)) continue;
+    out.push(`${path}:${atB(k)} reads a property by a computed key ([${inner.length > 40 ? `${inner.slice(0, 40)}...` : inner}]); themes write names out (x.name) or index with a number or a for-loop counter`);
+  }
+  return out;
 }
 
 // The scene. Claude Desktop draws it with <Svg source>, so it is checked as an SVG (svg.mjs). That only works when

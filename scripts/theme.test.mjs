@@ -158,6 +158,51 @@ const DECODERS = [
 ];
 for (const [name, src] of DECODERS) test(`rejects ${name}: ${JSON.stringify(src.split('\n')[0])}`, () => has(scanTheme(code(src)), `uses ${name}, which`));
 
+// Review finding: a key the scan cannot read reached Function ('constr' + 'uctor', then [k][k]).
+const COMPUTED = [
+  ['key built from pieces', "const k = 'constr' + 'uctor'\nexport const f = ({})[k][k]('return 1')()\n", 'computed key ([k])'],
+  ['key held in a const', "const k = 'constructor'\nexport const f = ''[k][k]\n", 'computed key ([k])'],
+  ['key joined in the brackets', "export const f = ''['constr' + 'uctor']\n", 'computed key'],
+  ['banned name as a string key', "export const f = ''['constructor']\n", 'string key (constructor)'],
+  ['banned name as a template key', 'export const f = ``[`constructor`]\n', 'string key (constructor)'],
+  ['banned prop as a string key', "export const f = Object['getPrototypeOf'](x)\n", 'string key (getPrototypeOf)'],
+  ['optional chaining', 'export const f = x?.[k]\n', 'computed key ([k])'],
+  ['non-null', 'export const f = x![k]\n', 'computed key ([k])'],
+  ['on a regex', 'export const f = /x/[k]\n', 'computed key ([k])'],
+  ['call in the brackets', 'export const f = o[String(1)]\n', 'computed key ([String(1)])'],
+  ['computed key in a pattern', 'const { [k]: c } = {}\n', 'computed key ([k])'],
+  ['counter also declared outside a loop', 'let i = 0\nfor (let i = 0; i < 3; i++) a[i]\n', 'computed key ([i])'],
+  ['counter assigned a string', "for (let i = 0; i < 3; i++) a[i]\ni = 'constructor'\n", 'computed key ([i])'],
+  ['counter stepped by a variable', 'for (let i = 0; i < 3; i += k) a[i]\n', 'computed key ([i])'],
+  ['counter destructured into', "for (let i = 0; i < 3; i++) { [i] = ['constructor']; a[i] }\n", 'computed key ([i])'],
+  ['getPrototypeOf', 'export const f = Object.getPrototypeOf(x)\n', 'uses .getPrototypeOf'],
+  ['setPrototypeOf', 'export const f = Object.setPrototypeOf(x, y)\n', 'uses .setPrototypeOf'],
+  ['defineProperty', 'export const f = Object.defineProperty(x, k, d)\n', 'uses .defineProperty'],
+  ['getOwnPropertyDescriptor', 'export const f = Object.getOwnPropertyDescriptor(x, k)\n', 'uses .getOwnPropertyDescriptor'],
+  ['call', 'export const f = g.call(null)\n', 'uses .call'],
+  ['apply', 'export const f = g.apply(null, [])\n', 'uses .apply'],
+  ['bind', 'export const f = g.bind(null)\n', 'uses .bind'],
+  ['Reflect', 'export const f = Reflect.get(x, k)\n', 'uses Reflect'],
+  ['Proxy', 'export const f = new Proxy({}, {})\n', 'uses Proxy'],
+];
+for (const [name, src, want] of COMPUTED) test(`rejects computed reads: ${name}`, () => has(scanTheme(code(src)), want));
+
+test('numbers, plain names, loop counters and types may index', () => {
+  const src = [
+    "export const ok = [a[0], b['name'], c[1], d[`size`]]",
+    'type T = { [key: string]: number }',
+    'type U = { [K in keyof T]: string }',
+    'export const t: string[][] = []',
+    'export const r = () => [1, 2]',
+    'export function g() { return [1] }',
+    'type L = Parameters<typeof g>[0]',
+    'for (let i = 0; i < 3; i++) { a[i] = b[i * 2 + 1]; for (let j = 0; j < 2; j++) c[j - 1] = a[i + j] }',
+    'for (let i = 0; i < 3; i += 2) a[i]',
+    '',
+  ].join('\n');
+  assert.deepEqual(scanTheme(code(src)), []);
+});
+
 test('names that only look like the decoders are not findings', () => {
   assert.deepEqual(scanTheme(code('export const a = (s: string) => s.charCodeAt(0) + s.codePointAt(0)\nexport const atobx = 1\nexport const myBuffer = 2\n')), []);
 });
