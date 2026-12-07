@@ -120,6 +120,16 @@ test('Svg is drawn by name, as JSX, from $.ui.resolve taken apart by name', () =
   has(scanTheme(theme(sceneFile(svg()), draw('    const { Svg } = $.ui.resolve(e)\n    return <Svg source={SCENE}>{x}</Svg>'))), 'draws <Svg> with children');
 });
 
+test('markup written as JSX is a finding, generics and plain JSX are not', () => {
+  const draw = (line) => DRAW.replace('return <Svg source={SCENE} alt="A scene" />', line);
+  has(scanTheme(theme(sceneFile(svg()), draw('return <svg><image href={u} /></svg>'))), 'writes <svg> as JSX');
+  has(scanTheme(theme(sceneFile(svg()), draw('return <img src={u} />'))), 'writes <img> as JSX');
+  has(scanTheme(theme(sceneFile(svg()), draw('return <iframe src={u}></iframe>'))), 'writes <iframe> as JSX');
+  has(scanTheme(theme(sceneFile(svg()), draw('return ok ? <a href={u}>x</a> : null'))), 'writes <a> as JSX');
+  const plain = "const m = new Map<string, number>()\nconst xs: Array<svgThing> = []\nexport const p = <><i>x</i></>\nexport const lo = (y: number, base: number, a: number) => y < base && a <img\n";
+  assert.deepEqual(scanTheme([...theme(sceneFile(svg())), { path: 'hooks/extra.tsx', text: plain }]), []);
+});
+
 test('svg files in the repo are checked too', () => {
   const files = [...theme(sceneFile(svg())), { path: 'art/icon.svg', text: svg('<image href="https://x.dev/a.png"/>') }];
   has(scanTheme(files), 'art/icon.svg: <image href> must be a picture held in the scene');

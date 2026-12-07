@@ -187,6 +187,7 @@ const NOT_A_TAG = new Set([...REGEX_KEYWORDS, 'default']);
 // What $.ui.resolve(e) may hand a theme: the components the theme examples and the template draw with.
 const RESOLVED = ['Svg', 'Shader', 'Box', 'Text', 'Button'];
 const IDENT = /^[A-Za-z_$][\w$]*$/;
+const JSX_MARKUP = /<\s*(svg|img|image|picture|source|iframe|frame|frameset|object|embed|portal|script|link|style|base|meta|form|video|audio|track|a|use|feImage|foreignObject)(?=[\s/>])/g;
 const ESCAPES = { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', v: '\v' };
 
 /**
@@ -314,6 +315,12 @@ function scanScenes(path, lx, ctx) {
     }
   }
 
+  // Markup written as JSX is code, not a string, so checkSvg never sees it. Elements that draw or load are findings.
+  for (const m of bare.matchAll(JSX_MARKUP)) {
+    const a = around(bare, { start: m.index, end: m.index });
+    if (/[\w$)\]]/.test(a.prev) && !NOT_A_TAG.has(a.word)) continue; // a comparison, such as y < base
+    out.push(`${path}:${atB(m.index)} writes <${m[1]}> as JSX; the scene is a string drawn with <Svg source={SCENE} />`);
+  }
   // $.ui.resolve(e) is taken apart by name, so every component the theme draws with can be read.
   const allowSvg = [];
   for (const m of bare.matchAll(/(?<![\w$])\$\s*\??\.\s*ui\s*\??\.\s*resolve\s*\(/g)) {
