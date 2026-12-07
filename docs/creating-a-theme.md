@@ -118,6 +118,19 @@ failed call leaves the session running normally.
 The scene is an SVG string, animated by the CSS in its own `<style>`. Claude Desktop draws it with `<Svg>`: it runs
 no script and loads nothing from outside the string.
 
+CI reads the scene as written, so:
+
+- Write it as one plain literal, ``export const SCENE = `<svg ...>...</svg>` ``, and draw it with
+  `<Svg source={SCENE} />`. No `${...}` in it, no `+`, no function or method that builds or changes it.
+- Nothing loads from outside: `href` names an element in the scene (`#glow`), every `url()` is `url(#id)`, and an
+  `<image>` holds its picture as `data:image/png`, `jpeg`, `gif` or `webp` in base64. No `@import` or `@font-face`.
+- Elements: shapes, `g`, `defs`, `symbol`, `use`, text, gradients, patterns, clips, masks, markers, filters and
+  their `fe*` primitives, `style`, `title`, `desc`, `metadata`, `image`, and `animate`, `animateTransform`,
+  `animateMotion`, `set`, `mpath`. No `script`, `foreignObject`, `a`, `on...` handlers or `javascript:`.
+- Well formed XML: quoted attributes, closed tags, no DOCTYPE or entities beyond `&lt; &gt; &amp; &quot; &apos;`,
+  and `<` inside `<style>` only as a CDATA wrapper. Only the SVG and xlink namespaces.
+- No string elsewhere in your code holds an address or `url(`.
+
 - Give the root `viewBox` and `preserveAspectRatio="xMidYMid slice"` so it fills a wide window and a tall one.
   Use `@media` rules inside the `<style>` to move things for narrow or tall boxes.
 - Keep it under 131,072 characters.
@@ -164,6 +177,9 @@ the thing, or say so in the pull request.
   `constructor`, `prototype`, `__proto__`, `getBuiltinModule`, `Deno`, `Bun`.
 - None of these property names: `.http`, `.https`, `.process`, `.fs`, `.env`, `.spawn`, `.shell`, `.net`,
   `.socket`, `.mcp`, `.permission`, `.permissions`, `.clipboard`.
+- The scene follows [the scene rules](#the-scene): one plain literal, drawn as `<Svg source={SCENE} />`, with
+  `const { Svg } = $.ui.resolve(e)` (parts taken by name: `Svg`, `Shader`, `Box`, `Text`, `Button`). Any `.svg`
+  file in the repo is checked the same way.
 
 **Files:**
 
