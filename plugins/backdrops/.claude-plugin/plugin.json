@@ -1,7 +1,7 @@
 {
   "name": "backdrops",
   "displayName": "Backdrops",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "description": "Animated backdrops for the Claude Desktop Code tab, by BasaltLabs. /backdrop <name> to apply, /backdrop list, /backdrop off.",
   "author": { "name": "BasaltLabs", "email": "admin@backdrop.dev", "url": "https://backdrop.dev" },
   "homepage": "https://backdrop.dev",
