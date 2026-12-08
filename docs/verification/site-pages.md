@@ -61,8 +61,8 @@ your browser removes them.
 
 **Signing in**
 
-Signing in is optional and uses GitHub. We ask GitHub for your public profile only. We never see your email or your
-repositories, and we never keep your GitHub token.
+Signing in is optional and uses GitHub. We ask GitHub for your public profile only, and we never keep your email or
+your GitHub token.
 
 What we keep about you:
 
@@ -73,7 +73,7 @@ What we keep about you:
 - **About the account.** When you joined, the day you last signed in, and whether the account is a member or a
   maintainer, and active or banned.
 - **Sessions.** One cookie for each browser you sign in on. We store only a keyed hash of it, with when it was made,
-  last used and ends. A session lasts 30 days at most.
+  last used and ends. Sessions renew once a day while you use the site and end 30 days after the last renewal.
 
 Your profile page, backdrop.dev/u/ followed by your login, shows your name, login, bio, link, avatar and when you
 joined, to anyone. If you choose your GitHub photo, it loads from GitHub when someone views your profile.
