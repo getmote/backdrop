@@ -56,8 +56,8 @@ until newer ones take their place.
 **This website**
 
 The site has no analytics and no ads, and most of it works without an account. Studio, the live view and Mote keep
-your drafts and choices in your browser's own storage on your device; we never see them. Clearing the site's data in
-your browser removes them.
+your drafts and choices in your browser's own storage on your device; we never see them, unless you post one. Clearing the site's
+data in your browser removes them.
 
 **Signing in**
 
@@ -74,14 +74,19 @@ What we keep about you:
   maintainer, and active or banned.
 - **Sessions.** One cookie for each browser you sign in on. We store only a keyed hash of it, with when it was made,
   last used and ends. Sessions renew once a day while you use the site and end 30 days after the last renewal.
+- **Posts.** For each background you post: its recipe (the layers, their settings, the colours and the glass), the
+  title, tags, whether it's finished, when you posted and last changed it, and its earlier recipes. Anyone can see a
+  post, under your GitHub name, until you delete it.
+- **Reports.** When you report a post: which post, your account, the reason you pick, an optional note and when.
+- **Daily counts.** How many posts, edits and reports you made each day, to limit spam. Deleted after two days.
 
-Your profile page, backdrop.dev/u/ followed by your login, shows your name, login, bio, link, avatar and when you
-joined, to anyone. If you choose your GitHub photo, it loads from GitHub when someone views your profile.
+Your profile page, backdrop.dev/u/ followed by your login, shows your name, login, bio, link, avatar, when you
+joined and your posts, to anyone. If you choose your GitHub photo, it loads from GitHub when someone views your profile.
 
 We don't store IP addresses. To stop abuse, Cloudflare counts requests from each network address, a minute at a time.
 
 To sign out, use the menu under your avatar. Settings has Sign out everywhere, which ends every session on every
-browser. Delete account in Settings removes your profile and sessions at once; it can't be undone. If an account was
+browser. Delete account in Settings removes your profile, posts and sessions at once; it can't be undone. If an account was
 ever banned, we keep its GitHub id after deletion so the ban holds.
 
 **Who else sees your visit**
@@ -89,7 +94,9 @@ ever banned, we keep its GitHub id after deletion so the ban holds.
 Vercel hosts the site and keeps standard request logs (IP address, browser, the page asked for). Cloudflare runs the
 sign-in service at api.backdrop.dev and the database behind it; its request logs are turned off. The typefaces come
 from backdrop.dev itself. Community theme previews and GitHub photos load from GitHub, which sees your IP address
-then. Links to GitHub take you to GitHub, under its own privacy policy.
+then. Links to GitHub take you to GitHub, under its own privacy policy. Before you post, Cloudflare Turnstile checks
+that a person is posting; Cloudflare sees your visit to the Post panel then. The board, posts and profiles load from
+api.backdrop.dev.
 
 **Mote**
 
@@ -150,8 +157,8 @@ Found a security problem? Report it privately to admin@backdrop.dev rather than 
   profile on backdrop.dev.
 - *How do I sign out of every browser?* In Settings, choose Sign out everywhere. It ends every session on every
   browser you used.
-- *How do I delete my account?* In Settings, under Delete account, type your login and confirm. Your profile and
-  sessions are gone at once. It can't be undone.
+- *How do I delete my account?* In Settings, under Delete account, type your login and confirm. Your profile, posts
+  and sessions are gone at once. It can't be undone.
 
 When you write, tell us your operating system, your Claude Desktop version and the theme you picked.
 
