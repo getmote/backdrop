@@ -30,7 +30,7 @@ site, real paths need either a file per page (`docs/index.html`, ...) or a rewri
 
 **Privacy**
 
-Last updated 5 December 2026.
+Last updated 8 December 2026.
 
 Backdrop is made by BasaltLabs. This page covers the Backdrops plugin for Claude Code, the Mote desktop app and this
 website.
@@ -55,13 +55,48 @@ until newer ones take their place.
 
 **This website**
 
-The site has no accounts, no forms, no cookies and no analytics. Studio, the live view and Mote keep your drafts and
-choices in your browser's own storage on your device; we never see them. Clearing the site's data in your browser
-removes them.
+The site has no analytics and no ads, and most of it works without an account. Studio, the live view and Mote keep
+your drafts and choices in your browser's own storage on your device; we never see them, unless you post one. Clearing the site's
+data in your browser removes them.
 
-Two outside services see your visit, as with any website: Vercel, which hosts the site and keeps standard request
-logs (IP address, browser, the page asked for), and Google Fonts, which serves the typefaces and receives your IP
-address when a page loads. Links to GitHub take you to GitHub, under its own privacy policy.
+**Signing in**
+
+Signing in is optional and uses GitHub. We ask GitHub for your public profile only, and we never keep your email or
+your GitHub token.
+
+What we keep about you:
+
+- **From GitHub.** Your numeric GitHub id, your login and when your GitHub account was made, refreshed each time you
+  sign in. Your name and bio start from GitHub.
+- **From you.** Your name, bio and link as you set them, whether your avatar is the generated one or your GitHub
+  photo, and the number behind a shuffled avatar.
+- **About the account.** When you joined, the day you last signed in, and whether the account is a member or a
+  maintainer, and active or banned.
+- **Sessions.** One cookie for each browser you sign in on. We store only a keyed hash of it, with when it was made,
+  last used and ends. Sessions renew once a day while you use the site and end 30 days after the last renewal.
+- **Posts.** For each background you post: its recipe (the layers, their settings, the colours and the glass), the
+  title, tags, whether it's finished, when you posted and last changed it, and its earlier recipes. Anyone can see a
+  post, under your GitHub name, until you delete it.
+- **Reports.** When you report a post: which post, your account, the reason you pick, an optional note and when.
+- **Daily counts.** How many posts, edits and reports you made each day, to limit spam. Deleted after two days.
+
+Your profile page, backdrop.dev/u/ followed by your login, shows your name, login, bio, link, avatar, when you
+joined and your posts, to anyone. If you choose your GitHub photo, it loads from GitHub when someone views your profile.
+
+We don't store IP addresses. To stop abuse, Cloudflare counts requests from each network address, a minute at a time.
+
+To sign out, use the menu under your avatar. Settings has Sign out everywhere, which ends every session on every
+browser. Delete account in Settings removes your profile, posts and sessions at once; it can't be undone. If an account was
+ever banned, we keep its GitHub id after deletion so the ban holds.
+
+**Who else sees your visit**
+
+Vercel hosts the site and keeps standard request logs (IP address, browser, the page asked for). Cloudflare runs the
+sign-in service at api.backdrop.dev and the database behind it; its request logs are turned off. The typefaces come
+from backdrop.dev itself. Community theme previews and GitHub photos load from GitHub, which sees your IP address
+then. Links to GitHub take you to GitHub, under its own privacy policy. Before you post, Cloudflare Turnstile checks
+that a person is posting; Cloudflare sees your visit to the Post panel then. The board, posts and profiles load from
+api.backdrop.dev.
 
 **Mote**
 
@@ -118,6 +153,12 @@ Found a security problem? Report it privately to admin@backdrop.dev rather than 
   Windows version.
 - *How do I remove it?* `/backdrop off` clears the theme for the project. To remove the plugin, run
   `/plugin uninstall backdrops@backdrop`.
+- *Do I need an account?* No. The plugin, Studio and Mote work without one. Sign in with GitHub only if you want a
+  profile on backdrop.dev.
+- *How do I sign out of every browser?* In Settings, choose Sign out everywhere. It ends every session on every
+  browser you used.
+- *How do I delete my account?* In Settings, under Delete account, type your login and confirm. Your profile, posts
+  and sessions are gone at once. It can't be undone.
 
 When you write, tell us your operating system, your Claude Desktop version and the theme you picked.
 
@@ -175,6 +216,11 @@ With reduced motion on, the scenes hold still.
 It registers one command, `/backdrop`, sets the backdrop and draws the scene you chose. Each scene is an SVG that moves
 by its own CSS: it runs no scripts, makes no network requests and reads no files. What it keeps is on the
 [privacy page](https://backdrop.dev/privacy).
+
+**Your account**
+
+The plugin needs no account. Signing in to backdrop.dev with GitHub is optional and only gives you a profile there.
+What that keeps is on the [privacy page](https://backdrop.dev/privacy).
 
 **Source**
 
