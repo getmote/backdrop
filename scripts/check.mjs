@@ -1,5 +1,5 @@
 // Pull request checks: where files may go, who may change them, and whether theme entries and maker files are valid.
-// Pure functions; check-pr.mjs feeds them from git.
+// Pure functions; check-pr.mjs feeds them from git (scripts/gitdata.mjs).
 import { validateMote } from './mote.mjs';
 
 export const HANDLE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
@@ -13,7 +13,46 @@ const FOLDERS = {
 };
 
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
-const isMaintainer = (author, maintainers) => maintainers.some((m) => same(m, author));
+
+/** A GitHub account's numeric id, as text. Logins can be renamed and then taken by someone else; ids never change. */
+export const USER_ID = /^[1-9][0-9]{0,19}$/;
+
+/**
+ * The maintainers in a MAINTAINERS file: one a line, the GitHub login, then the account's numeric id
+ * (`gh api users/<login> --jq .id`). # starts a comment line. A line without a valid id, or with anything after it,
+ * keeps its login but gets id null, and an id of null never matches: a broken line makes nobody a maintainer.
+ */
+export function parseMaintainers(text) {
+  const out = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const [login, id, ...rest] = line.split(/\s+/);
+    out.push({ login, id: id !== undefined && USER_ID.test(id) && !rest.length ? id : null });
+  }
+  return out;
+}
+
+/** The maintainer whose id is authorId, or null. Fails closed: no list, or an id that is not a plain number, is null. */
+export function maintainerById(authorId, maintainers) {
+  const id = authorId === undefined || authorId === null ? '' : String(authorId);
+  if (!USER_ID.test(id) || !Array.isArray(maintainers)) return null;
+  return maintainers.find((m) => m && m.id !== null && m.id === id) ?? null;
+}
+
+/** True when the pull request's author, by numeric id, is a maintainer. */
+export const isMaintainer = (authorId, maintainers) => maintainerById(authorId, maintainers) !== null;
+
+/**
+ * How a theme under themes/<handle>/ is checked: 'maintainer' (the full draw-only scan) or 'template' (the theme must
+ * be the template with only its slots filled in, and the scan as well). 'maintainer' only when the author is a
+ * maintainer by numeric id and handle is a maintainer's login, so someone who takes over a freed maintainer login
+ * gets the template. Fails closed: no handle, no id, or no maintainers list (null, when it could not be read).
+ */
+export function reviewPath(handle, maintainers, authorId) {
+  if (typeof handle !== 'string' || !HANDLE.test(handle) || !isMaintainer(authorId, maintainers)) return 'template';
+  return maintainers.some((m) => m && typeof m.login === 'string' && same(m.login, handle)) ? 'maintainer' : 'template';
+}
 
 /**
  * What a path is. { kind: 'mote' | 'theme' | 'maker', handle, id } for data files, { kind: 'other' } for repo files,
@@ -58,9 +97,12 @@ function checkPath(path, writing, author, maintainer) {
   return [`${path}: only ${c.handle} can change this ${c.kind === 'maker' ? 'file' : 'folder'}`];
 }
 
-/** Errors for one change ({ status: 'A' | 'M' | 'D' | 'R', path, from? }). Empty when fine. */
-export function checkChange(change, author, maintainers) {
-  const maintainer = isMaintainer(author, maintainers);
+/**
+ * Errors for one change ({ status: 'A' | 'M' | 'D' | 'R', path, from? }). Empty when fine. author is the login (it
+ * owns the folders named after it), maintainer whether the author is a maintainer by id (isMaintainer).
+ */
+export function checkChange(change, author, maintainer) {
+  maintainer = maintainer === true;
   const errors = checkPath(change.path, change.status !== 'D', author, maintainer);
   if (change.status === 'R' && change.from) errors.unshift(...checkPath(change.from, false, author, maintainer));
   return errors;
@@ -133,29 +175,46 @@ export function checkContent(path, text) {
   return [];
 }
 
+/** Data files must be plain files in git: not links, submodules or executables. */
+const PLAIN_MODE = '100644';
+
 /**
- * All errors for a pull request. readFile reads a file as it is in the pull request. tree, when given, lists every
- * file in the pull request's tree, so a theme id already used under another handle is caught.
+ * All errors for a pull request. readFile reads a file as it is in the pull request. maintainer is whether the author
+ * is a maintainer by id. tree, when given, lists the files a theme id could clash with (the base branch's and the
+ * pull request's), so an id already used under another handle is caught. modeOf, when given, is a path's git mode in
+ * the pull request.
  */
-export function checkPr(changes, author, maintainers, readFile, tree = []) {
+export function checkPr(changes, author, maintainer, readFile, tree = [], { modeOf } = {}) {
   const errors = [];
   for (const ch of changes) {
-    const pathErrors = checkChange(ch, author, maintainers);
+    const pathErrors = checkChange(ch, author, maintainer);
     errors.push(...pathErrors);
     if (ch.status === 'D' || pathErrors.some((e) => e.startsWith(`${ch.path}:`))) continue;
+    const c = classify(ch.path);
+    if (modeOf && c.kind !== 'other' && c.kind !== 'bad') {
+      const mode = modeOf(ch.path);
+      if (mode !== PLAIN_MODE) { errors.push(`${ch.path}: must be a plain file, not a link, a submodule or an executable`); continue; }
+    }
     let text;
     try { text = readFile(ch.path); } catch { errors.push(`${ch.path}: could not read the file`); continue; }
     if (typeof text !== 'string') { errors.push(`${ch.path}: could not read the file`); continue; }
     for (const e of checkContent(ch.path, text)) errors.push(`${ch.path}: ${e}`);
-    const c = classify(ch.path);
     if (c.kind === 'theme') {
+      const owners = new Set();
       for (const p of tree) {
         const o = classify(p);
-        if (o.kind === 'theme' && o.id === c.id && !same(o.handle, c.handle)) errors.push(`${ch.path}: the theme id ${c.id} is taken by ${o.handle}`);
+        if (o.kind === 'theme' && o.id === c.id && !same(o.handle, c.handle)) owners.add(o.handle);
       }
+      for (const h of owners) errors.push(`${ch.path}: the theme id ${c.id} is taken by ${h}`);
     }
   }
   return errors;
+}
+
+/** The handle of a theme entry path (themes/<handle>/<id>.json, from the repo root), or null for any other path. */
+export function entryHandle(path) {
+  const c = classify(String(path).replace(/\\/g, '/'));
+  return c.kind === 'theme' ? c.handle : null;
 }
 
 /** Changes from `git diff --name-status -z -M`. Copies count as adds, type changes as edits. */

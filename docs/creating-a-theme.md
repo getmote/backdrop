@@ -5,10 +5,13 @@ frosted glass over it. It is a Claude Code plugin that lives in your own public 
 a pull request here that adds one small file pointing at your repo, pinned to one commit. Once it is merged, anyone
 can install it with `/plugin`.
 
-The fastest start is the template: [getmote/backdrop-theme-template](https://github.com/getmote/backdrop-theme-template).
-It holds a working theme with one sample scene that already passes every check below.
+Start from the template: [getmote/backdrop-theme-template](https://github.com/getmote/backdrop-theme-template), or
+the theme export on [backdrop.dev](https://backdrop.dev), which writes the same files around your scene. A theme
+from the community uses the template's code as is and only changes the scene, the name and the glass. See
+[Community themes are the template](#community-themes-are-the-template).
 
 - [The path, start to finish](#the-path-start-to-finish)
+- [Community themes are the template](#community-themes-are-the-template)
 - [How a theme is built](#how-a-theme-is-built)
 - [The rules](#the-rules)
 - [Preview it](#preview-it)
@@ -20,7 +23,7 @@ It holds a working theme with one sample scene that already passes every check b
 
 ## The path, start to finish
 
-1. Make your theme in its own public GitHub repo, from the template or from scratch.
+1. Make your theme in its own public GitHub repo, from the template.
 2. Try it in Claude Desktop and render `preview.png`.
 3. Run `claude plugin validate` and Backdrop's own check on it.
 4. Open a pull request here that adds `themes/<your GitHub login>/<theme-id>.json`.
@@ -28,6 +31,34 @@ It holds a working theme with one sample scene that already passes every check b
    with what to change.
 6. After merge a bot adds your theme to the marketplace, and people install it with
    `/plugin install <theme-id>@backdrop`.
+
+## Community themes are the template
+
+A theme from anyone who is not a maintainer of this repo carries no code of its own. Its code files
+(`.claude-plugin/plugin.json`, `hooks/hooks.json`, `hooks/register.tsx`, `hooks/scene.ts`) are the template's, byte
+for byte, with only these values filled in:
+
+| Value | Where | Rule |
+| --- | --- | --- |
+| id | `name` in `plugin.json`; `ID`, the command and the first lines of `register.tsx` | the theme id |
+| title | `TITLE` and the first line of `register.tsx` | 1 to 40 characters |
+| alt | `ALT` in `register.tsx` | 1 to 120 characters |
+| glass | `LOOK` in `register.tsx` | `blur` a whole number 0 to 64, `tint` `#RRGGBB` in capitals, `opacity` 0 to 1 with at most two decimals |
+| blurb | `description` in `plugin.json`, before `A Backdrop theme for Claude Desktop.` | up to 160 characters, or none |
+| author | `author.name` in `plugin.json` | up to 60 characters, or left out |
+| version | `version` in `plugin.json` | three numbers, such as `0.2.0` |
+| scene | the literal in `hooks/scene.ts` | [the scene rules](#the-scene) |
+
+Text values hold letters, digits, single spaces and `. , : ; ! ? ' & ( ) + / _ -`, start with a letter or digit, and
+do not end in a space.
+
+CI reads these values from your files, writes the template again from them and compares each code file byte for
+byte. Code files use LF line ends, and a CR anywhere fails. On Windows, git may write CRs into your working copy
+(`core.autocrlf`) even though it commits LF, and the local check then reports them: commit your work, run
+`git config core.autocrlf false` in your theme repo, and check the files out again. Any difference fails, and so
+does any other file, except `preview.png`, `README.md`, `LICENSE`, `.gitignore`, `scene.svg` and `.github/`.
+The rest of this guide explains what the template's code does; code of your own is open to maintainers' themes
+only. The draw-only rules below still run on every theme.
 
 ## How a theme is built
 
@@ -118,6 +149,19 @@ failed call leaves the session running normally.
 The scene is an SVG string, animated by the CSS in its own `<style>`. Claude Desktop draws it with `<Svg>`: it runs
 no script and loads nothing from outside the string.
 
+CI reads the scene as written, so:
+
+- Write it as one plain literal, ``export const SCENE = `<svg ...>...</svg>` ``, and draw it with
+  `<Svg source={SCENE} />`. No `${...}` in it, no `+`, no function or method that builds or changes it.
+- Nothing loads from outside: `href` names an element in the scene (`#glow`), every `url()` is `url(#id)`, and an
+  `<image>` holds its picture as `data:image/png`, `jpeg`, `gif` or `webp` in base64. No `@import` or `@font-face`.
+- Elements: shapes, `g`, `defs`, `symbol`, `use`, text, gradients, patterns, clips, masks, markers, filters and
+  their `fe*` primitives, `style`, `title`, `desc`, `metadata`, `image`, and `animate`, `animateTransform`,
+  `animateMotion`, `set`, `mpath`. No `script`, `foreignObject`, `a`, `on...` handlers or `javascript:`.
+- Well formed XML: quoted attributes, closed tags, no DOCTYPE or entities beyond `&lt; &gt; &amp; &quot; &apos;`,
+  and `<` inside `<style>` only as a CDATA wrapper. Only the SVG and xlink namespaces.
+- No string elsewhere in your code holds an address or `url(`.
+
 - Give the root `viewBox` and `preserveAspectRatio="xMidYMid slice"` so it fills a wide window and a tall one.
   Use `@media` rules inside the `<style>` to move things for narrow or tall boxes.
 - Keep it under 131,072 characters.
@@ -154,18 +198,38 @@ the thing, or say so in the pull request.
 **How the code is written, so the scan can read it:**
 
 - The engine parameter is called `$`, and every call is spelled out (`$.theme.set(...)`): no `$[...]`, and no
-  destructuring of `$`.
-- `on(...)` keeps its name, and each event name is a plain string.
+  destructuring of `$`. `$` is never a value: not assigned, returned, put in an array or object, or passed on,
+  except to your own function in the same file whose parameter there is also called `$`.
+- The backdrop is given by name. What `$.theme.set` (or `$.ui.backdrop`) gets is written out, inline or as a
+  top-level `const`, with only `backdrop`, `scene`, `id` and `glass`, and `scene` and `id` are your theme id: a plain
+  string, a top-level `const` set to one, or a call of your own function whose every `return` is a plain id. The scene
+  itself reaches the engine only as `<Svg source={SCENE} />`. `source` is never a key in an object.
+- `glass` is written out wherever it appears: `{ blur, tint, opacity }` with plain numbers (opacity 0 to 1) and a
+  `'#rrggbb'` tint, inline or as a top-level `const`, or read as `x.glass` from an object written that way. Nothing
+  assigns to `.glass` afterwards.
+- Property names are written out (`x.name`). A computed key (`x[k]`) is a whole number, a plain string naming an
+  allowed property, or arithmetic on a `for (let i = 0; ...)` counter.
+- `on(...)` keeps its name, each event name is a plain string, and each handler is written inline with `$` as its
+  first parameter: `on('session.start', async ($, e, next) => ...)`.
 - Imports are relative (`./scene`) or from `claude-code`. No other packages, no `require`, no `import(...)`.
 - Readable source: no line of code over 500 characters, strings closed on the line they open, no escapes outside
   strings. Long SVG belongs inside a string or template literal, where line length does not count.
 - None of these names in code: `eval`, `Function`, `process`, `global`, `globalThis`, `fetch`, `XMLHttpRequest`,
   `WebSocket`, `EventSource`, `sendBeacon`, `require`, `importScripts`, `Worker`, `SharedWorker`, `Reflect`, `Proxy`,
-  `constructor`, `prototype`, `__proto__`, `getBuiltinModule`, `Deno`, `Bun`.
+  `constructor`, `prototype`, `__proto__`, `getBuiltinModule`, `Deno`, `Bun`, and nothing that decodes text at run
+  time: `fromCharCode`, `fromCodePoint`, `atob`, `btoa`, `decodeURI`, `decodeURIComponent`, `unescape`, `TextDecoder`,
+  `Buffer`. No `import.meta`.
 - None of these property names: `.http`, `.https`, `.process`, `.fs`, `.env`, `.spawn`, `.shell`, `.net`,
-  `.socket`, `.mcp`, `.permission`, `.permissions`, `.clipboard`.
+  `.socket`, `.mcp`, `.permission`, `.permissions`, `.clipboard`, `.getPrototypeOf`, `.setPrototypeOf`,
+  `.defineProperty`, `.defineProperties`, `.getOwnPropertyDescriptor`, `.getOwnPropertyDescriptors`, `.call`,
+  `.apply`, `.bind`.
+- The scene follows [the scene rules](#the-scene): one plain literal, drawn as `<Svg source={SCENE} />`, with
+  `const { Svg } = $.ui.resolve(e)` (parts taken by name: `Svg`, `Shader`, `Box`, `Text`, `Button`). `Svg` and
+  `Shader` are written as JSX tags, and `<Shader module="./scenes/x.ts">` names one code file in your theme. Markup
+  such as `<svg>` or `<img>` is never written as JSX. Any `.svg` file in the repo is checked the same way.
 
-**Files:**
+**Files** (a community theme carries only [the template's files](#community-themes-are-the-template), which is
+stricter and wins; these rules are for every theme):
 
 - `hooks/hooks.json` holds only `{ "modules": [...] }`, each a code file in `hooks/`. No command hooks.
 - `.claude-plugin/plugin.json` uses only `name`, `displayName`, `version`, `description`, `author`, `license`,
@@ -237,8 +301,10 @@ git clone https://github.com/getmote/backdrop.git backdrop-registry
 node backdrop-registry/scripts/check-themes.mjs --dir ./your-theme
 ```
 
-It needs Node 22 or later, git, and the `claude` CLI on your PATH. `ok` means the draw-only scan,
-`claude plugin validate` and the preview check all pass. Claude Code writes type files into `.claude-plugin/types/`
+It needs Node 22 or later, git, and the `claude` CLI on your PATH. It checks the folder as a community theme: `ok`
+means it is the template with only its values filled in, and the draw-only scan, `claude plugin validate` and the
+preview check pass. When it is not, it names the first line that differs. `--as <login>` checks it the way CI will
+for an entry under that login (a maintainer's gets the draw-only scan only). Claude Code writes type files into `.claude-plugin/types/`
 once it has loaded your folder; the check skips that folder and `node_modules/` while git ignores them, so keep both
 in your `.gitignore` (the template does). CI also checks that `plugin.json` names the plugin by your theme id.
 
@@ -291,11 +357,13 @@ Review is two things: the rules, checked by CI on every pull request, and the ma
 - the entry: its keys, the id not taken by someone else and not reserved (by Backdrop or by Claude Code), the
   command matching the file name;
 - your repo at the pinned commit: it is public, the commit is on a branch or tag, `plugin.json` names the plugin by
-  the theme id, the draw-only scan passes, `claude plugin validate` passes, and `preview.png` is a 16:10 PNG of at
+  the theme id, it is [the template](#community-themes-are-the-template) with only its values filled in, the
+  draw-only scan passes, `claude plugin validate` passes, and `preview.png` is a 16:10 PNG of at
   most 1 MB.
 
-The first time you open a pull request here, GitHub holds the checks until a maintainer approves the run. After
-that they start on their own.
+The `gate` check starts as soon as you open the pull request and is the one that decides. It runs `main`'s own
+checks, never code from your pull request ([how CI works](ci.md)). The `tests` check may wait for a maintainer to
+approve the run the first time.
 
 **Maintainers** decide what merges. They may look at the rendered preview (that it matches the theme, that chat
 text reads well over it, that it fits Backdrop) and reply with what to change.

@@ -10,7 +10,7 @@
 // parts lit from the sun, then cut into layers that move about their own pivots. Every grey is mapped to its ink by
 // the shared dither (see dither.ts), and every motion steps on its 12 fps clock.
 
-import { CRISP_CSS, FPS, type Lit, settle, band, bayerPattern, cellRules, crisp, crispFilter, delayFor, ditherFilter, grey, ink, lift, num, palette, phaseOf, rnd } from './dither'
+import { CRISP_CSS, FPS, type Lit, settle, band, bayerPattern, cellRules, crisp, crispFilter, delayFor, ditherFilter, grey, ink, lift, num, palette, phaseOf, rnd } from './dither.ts'
 
 const VW = 1440
 const VH = 900
@@ -917,7 +917,4 @@ function build(): string {
   )
 }
 
-export const SPRING = build()
-
-/** The glass this scene is meant to sit under: its darkest, coolest ink as the tint. */
-export const SPRING_GLASS = { blur: 20, tint: '#1C1E2A', opacity: 0.55 }
+export const SCENE = build()

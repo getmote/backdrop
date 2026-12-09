@@ -1,5 +1,7 @@
-# Checks every pull request: tests, paths and ownership, file contents, and for theme entries the theme repo itself.
-# Read-only token, no secrets.
+# Advisory only: runs this repo's tests with the pull request's own code, as feedback for whoever is changing the
+# scripts. It is never the merge gate (that is gate.yml): on pull_request GitHub runs the pull request's copy of this
+# file and of everything it calls, so a pull request can change what this proves. Read-only token, no secrets.
+# The job is named tests, not gate, so it never stands in for the required gate check.
 name: check
 on:
   pull_request:
@@ -7,36 +9,16 @@ on:
 permissions:
   contents: read
 jobs:
-  check:
+  tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
-          node-version: 22
+          node-version: 24
       - name: Tests
         run: npm test
-      - name: Paths, ownership and files
-        env:
-          BASE_REF: ${{ github.base_ref }}
-          AUTHOR: ${{ github.event.pull_request.user.login }}
-        run: node scripts/check-pr.mjs "origin/$BASE_REF" "$AUTHOR"
-      - name: Find changed theme entries
-        id: themes
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          files=$(git diff --name-only --diff-filter=AMR "origin/$BASE_REF...HEAD" -- 'themes/*/*.json' | tr '\n' ' ')
-          echo "files=$files" >> "$GITHUB_OUTPUT"
-      - name: Install Claude Code
-        if: steps.themes.outputs.files != ''
-        run: npm install -g @anthropic-ai/claude-code@2.1.150
-      - name: Theme repos
-        if: steps.themes.outputs.files != ''
-        env:
-          FILES: ${{ steps.themes.outputs.files }}
-        run: node scripts/check-themes.mjs $FILES

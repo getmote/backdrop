@@ -13,14 +13,16 @@ GitHub login:
 
 1. Fork this repo and add your file, or use Add file on GitHub, which forks for you.
 2. Open a pull request. Fill in the checklist in its description.
-3. CI checks it. Your first pull request here waits for a maintainer to approve the run, then the checks start.
+3. CI checks it. The `gate` check starts right away and decides whether it can merge. The `tests` check may wait
+   for a maintainer to approve the run.
 4. Maintainers decide what merges, and may reply with what to change.
 5. Merged means published. A bot then updates `index.json` and `.claude-plugin/marketplace.json`.
 
 ## Rules for every pull request
 
-- Change only files under your own login, in `themes/`, `motes/` and `makers/`. CI fails a pull request that
-  touches anything else, and `MAINTAINERS` is read from `main`, not from your branch.
+- Change only files under your own login, in `themes/`, `motes/` and `makers/`, as plain files (no links). CI
+  fails a pull request that touches anything else. The checks that decide are `main`'s own, never your branch's:
+  see [CI](docs/ci.md).
 - One theme, one Mote or your makers file per pull request is easiest to review.
 - Your own work, or work you have the right to share. Pull requests are public.
 - Leave `index.json` and `.claude-plugin/marketplace.json` alone: the bot writes them.
@@ -36,12 +38,13 @@ node scripts/check-themes.mjs --dir path/to/your-theme
 ```
 
 Both need Node 22 or later and nothing else installed. The theme check also needs git and the Claude Code CLI.
-`npm test` runs this repo's own tests.
+`npm test` runs this repo's own tests, on Node 22.18 or later.
 
 ## Themes and safety
 
-Themes run inside Claude Code with the permissions of whoever installs them. A Backdrop theme only draws, and the
-rules for that are in [Creating a theme](docs/creating-a-theme.md#the-rules). CI scans every pull request against
-them, and maintainers decide what merges. Anyone can read a theme's source at the pinned commit before installing it.
+Themes run inside Claude Code with the permissions of whoever installs them. A Backdrop theme only draws. A theme
+from the community is [the template's code](docs/creating-a-theme.md#community-themes-are-the-template) with only its
+scene, name and glass filled in; the rules are in [Creating a theme](docs/creating-a-theme.md#the-rules). CI checks
+every pull request against both, and maintainers decide what merges. Anyone can read a theme's source at the pinned commit before installing it.
 
 Questions: open an issue.

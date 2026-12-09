@@ -1,2 +1,7 @@
 * text=auto eol=lf
 *.png binary
+# Community data: stored and checked out byte for byte, with no line end rewritten either way. The gate reads these
+# from git objects, so what a contributor commits is what is checked and what is published.
+/themes/** -text
+/motes/** -text
+/makers/** -text

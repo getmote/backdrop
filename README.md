@@ -137,9 +137,10 @@ arrives by pull request, under your own GitHub login.
 [CONTRIBUTING.md](CONTRIBUTING.md) has the steps and the rules for every pull request.
 
 **What a theme may do.** Themes run inside Claude Code with the permissions of whoever installs them, so a Backdrop
-theme only draws. That is checked in review: CI scans every theme against the
-[draw-only rules](docs/creating-a-theme.md#the-rules) and fails the pull request on any finding, and merging is the
-maintainers' call. A theme's source is public and pinned to the commit that passed, so you can read it before you
+theme only draws. That is checked in review: a community theme must be
+[the template's code](docs/creating-a-theme.md#community-themes-are-the-template) with only its scene, name and glass
+filled in, CI scans every theme against the [draw-only rules](docs/creating-a-theme.md#the-rules) and fails the pull
+request on any finding, and merging is the maintainers' call. A theme's source is public and pinned to the commit that passed, so you can read it before you
 install it.
 
 <details>
@@ -166,7 +167,7 @@ node scripts/check-themes.mjs --dir path/to/your-theme
 ```
 
 Both need Node 22 or later and nothing installed. The theme check also needs git and the Claude Code CLI. `npm test`
-runs this repo's own tests. The pictures in this README come from the real scenes: `node tools/render-readme.mjs`.
+runs this repo's own tests, on Node 22.18 or later. The pictures in this README come from the real scenes: `node tools/render-readme.mjs`.
 
 </details>
 

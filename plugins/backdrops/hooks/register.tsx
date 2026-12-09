@@ -8,13 +8,15 @@
 // their own CSS: no scripts, no network, no files read.
 import type { EngineInterface, Register } from 'claude-code'
 
-import { COASTAL } from './scenes/coastal'
-import { DUSK_CRESCENT, DUSK_CRESCENT_GLASS } from './scenes/dusk-crescent'
-import { FALL_FOX, FALL_FOX_GLASS } from './scenes/fall-fox'
-import { PINE_HOLLOW, PINE_HOLLOW_GLASS } from './scenes/pine-hollow'
-import { SPRING, SPRING_GLASS } from './scenes/spring'
-import { STILL_POND } from './scenes/still-pond'
-import { SUMMER, SUMMER_GLASS } from './scenes/summer'
+// Each scene file is baked from its generator in tools/backdrops-scenes by scripts/bake-scenes.mjs: one plain SVG
+// literal, so the scan can check it.
+import { SCENE as BLOSSOM_DAWN } from './scenes/blossom-dawn'
+import { SCENE as COASTAL } from './scenes/coastal'
+import { SCENE as DUSK_CRESCENT } from './scenes/dusk-crescent'
+import { SCENE as FALL_FOX } from './scenes/fall-fox'
+import { SCENE as FIREFLY_MEADOW } from './scenes/firefly-meadow'
+import { SCENE as PINE_HOLLOW } from './scenes/pine-hollow'
+import { SCENE as STILL_POND } from './scenes/still-pond'
 
 const PLUGIN = 'backdrops'
 // A project's choice is kept under a fingerprint of its folder path, never the path. 0.4.0 and before kept the path
@@ -26,6 +28,8 @@ const SESSION_PREFIX = 'session:'
 const SESSIONS_KEPT = 200
 
 type Glass = { blur: number; tint: string; opacity: number }
+// `scene` is for the tools that read this list (previews, the site); ui.render draws each scene by its own name.
+// glass: the frosted panels each scene is drawn for, tinted with one of its own inks.
 type Theme = { id: string; title: string; blurb: string; names: string[]; scene: string; glass: Glass }
 
 const THEMES: Theme[] = [
@@ -51,7 +55,7 @@ const THEMES: Theme[] = [
     blurb: 'arctic foxes in a snowy pine wood at blue hour, a shooting star now and then',
     names: ['pine', 'pines', 'snow', 'winter', 'arctic fox', 'snow fox'],
     scene: PINE_HOLLOW,
-    glass: PINE_HOLLOW_GLASS,
+    glass: { blur: 20, tint: '#052761', opacity: 0.56 },
   },
   {
     id: 'dusk-crescent',
@@ -59,7 +63,7 @@ const THEMES: Theme[] = [
     blurb: 'pink clouds in a purple sky deepening to blue, stars and a thin crescent moon',
     names: ['dusk', 'crescent', 'moon', 'night sky', 'night'],
     scene: DUSK_CRESCENT,
-    glass: DUSK_CRESCENT_GLASS,
+    glass: { blur: 20, tint: '#060919', opacity: 0.5 },
   },
   {
     id: 'fall-fox',
@@ -67,23 +71,23 @@ const THEMES: Theme[] = [
     blurb: 'a red fox asleep in a beech wood at golden hour, leaves drifting down',
     names: ['fox', 'fall', 'autumn', 'foliage'],
     scene: FALL_FOX,
-    glass: FALL_FOX_GLASS,
+    glass: { blur: 20, tint: '#1A1420', opacity: 0.58 },
   },
   {
     id: 'blossom-dawn',
     title: 'Blossom Dawn',
     blurb: 'a rabbit under apple blossom at dawn, petals drifting down',
     names: ['spring', 'blossom', 'rabbit', 'bunny'],
-    scene: SPRING,
-    glass: SPRING_GLASS,
+    scene: BLOSSOM_DAWN,
+    glass: { blur: 20, tint: '#1C1E2A', opacity: 0.55 },
   },
   {
     id: 'firefly-meadow',
     title: 'Firefly Meadow',
     blurb: 'fireflies over a meadow at dusk, a deer grazing',
     names: ['summer', 'fireflies', 'firefly', 'meadow', 'deer'],
-    scene: SUMMER,
-    glass: SUMMER_GLASS,
+    scene: FIREFLY_MEADOW,
+    glass: { blur: 20, tint: '#0A1230', opacity: 0.54 },
   },
 ]
 
@@ -109,27 +113,48 @@ function notThisWay(error: unknown): boolean {
 }
 
 /**
+ * A theme's id, each one written out. The backdrop is set by name, and the draw-only scan reads that every name
+ * given to $.theme.set is one of these, never a scene.
+ */
+function idOf(t: Theme): string {
+  switch (t.id) {
+    case 'still-pond':
+      return 'still-pond'
+    case 'coastal':
+      return 'coastal'
+    case 'pine-hollow':
+      return 'pine-hollow'
+    case 'dusk-crescent':
+      return 'dusk-crescent'
+    case 'fall-fox':
+      return 'fall-fox'
+    case 'blossom-dawn':
+      return 'blossom-dawn'
+    case 'firefly-meadow':
+      return 'firefly-meadow'
+  }
+  throw new Error(`No theme ${t.id}`)
+}
+
+/**
  * Sets a theme's backdrop. The newest engines read the scene's name as `scene`, the ones before them as `id`; both
  * are given first, as Anthropic's theme-examples does, then each alone. Each call is written out plainly in its own try.
  */
 async function setBackdrop($: AnyEngine, t: Theme): Promise<{ isDrawn: boolean }> {
   try {
-    const both = { backdrop: { scene: t.id, id: t.id, glass: t.glass } }
     // @ts-expect-error An engine may lack this call: see AnyEngine.
-    return await $.theme.set(both)
+    return await $.theme.set({ backdrop: { scene: idOf(t), id: idOf(t), glass: t.glass } })
   } catch (error) {
     if (!notThisWay(error)) throw error
   }
   try {
-    const scene = { backdrop: { scene: t.id, glass: t.glass } }
     // @ts-expect-error An engine may lack this call: see AnyEngine.
-    return await $.theme.set(scene)
+    return await $.theme.set({ backdrop: { scene: idOf(t), glass: t.glass } })
   } catch (error) {
     if (!notThisWay(error)) throw error
   }
-  const older = { backdrop: { id: t.id, glass: t.glass } }
   // @ts-expect-error An engine may lack this call: see AnyEngine.
-  return await $.theme.set(older)
+  return await $.theme.set({ backdrop: { id: idOf(t), glass: t.glass } })
 }
 
 /** Clears the backdrop. */
@@ -317,6 +342,25 @@ export const register: Register = on => {
     const theme = themeOf(typeof props.scene === 'string' ? props.scene : props.id)
     if (theme === undefined) return next(e)
     const { Svg } = $.ui.resolve(e)
-    return <Svg source={theme.scene} alt={`${theme.title}: ${theme.blurb}, in dither`} />
+    const alt = `${theme.title}: ${theme.blurb}, in dither`
+    // One branch per theme, each drawing its scene by the name it was imported under, so the scan can tie every
+    // <Svg> to the scene literal it checked.
+    switch (theme.id) {
+      case 'still-pond':
+        return <Svg source={STILL_POND} alt={alt} />
+      case 'coastal':
+        return <Svg source={COASTAL} alt={alt} />
+      case 'pine-hollow':
+        return <Svg source={PINE_HOLLOW} alt={alt} />
+      case 'dusk-crescent':
+        return <Svg source={DUSK_CRESCENT} alt={alt} />
+      case 'fall-fox':
+        return <Svg source={FALL_FOX} alt={alt} />
+      case 'blossom-dawn':
+        return <Svg source={BLOSSOM_DAWN} alt={alt} />
+      case 'firefly-meadow':
+        return <Svg source={FIREFLY_MEADOW} alt={alt} />
+    }
+    return next(e)
   })
 }

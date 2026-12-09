@@ -140,6 +140,122 @@ const PROBES = [
 PROBES.push(['engine named something else', "on('ui.render', async (api, e, next) => next(e))\n", 'names the engine api']);
 for (const [name, src, want] of PROBES) test(`probe: ${name}`, () => has(scanTheme(code(src)), want));
 
+// Ways to turn text the scan cannot read into an address at run time, and import.meta (where the module lives).
+const DECODERS = [
+  ['fromCharCode', 'export const u = String.fromCharCode(104, 116, 116, 112)\n'],
+  ['fromCharCode', "export const u = String['fromCharCode'] && String\n  .fromCharCode(104)\n"],
+  ['fromCodePoint', 'export const u = String.fromCodePoint(104, 116)\n'],
+  ['atob', "export const u = atob('aHR0cHM6')\n"],
+  ['atob', "export const u = self.atob('aHR0cHM6')\n"],
+  ['btoa', 'export const u = btoa(x)\n'],
+  ['decodeURI', "export const u = decodeURI('%68ttps%3A')\n"],
+  ['decodeURIComponent', "export const u = decodeURIComponent('%2F%2Fx.dev')\n"],
+  ['unescape', "export const u = unescape('%68ttps%3A')\n"],
+  ['TextDecoder', 'export const u = new TextDecoder().decode(new Uint8Array([104, 116]))\n'],
+  ['Buffer', "export const u = Buffer.from('aHR0cHM6', 'base64').toString()\n"],
+  ['import.meta', 'export const here = import.meta.url\n'],
+  ['import.meta', 'export const here = import\n  .meta.dirname\n'],
+];
+for (const [name, src] of DECODERS) test(`rejects ${name}: ${JSON.stringify(src.split('\n')[0])}`, () => has(scanTheme(code(src)), `uses ${name}, which`));
+
+// Review finding: a key the scan cannot read reached Function ('constr' + 'uctor', then [k][k]).
+const COMPUTED = [
+  ['key built from pieces', "const k = 'constr' + 'uctor'\nexport const f = ({})[k][k]('return 1')()\n", 'computed key ([k])'],
+  ['key held in a const', "const k = 'constructor'\nexport const f = ''[k][k]\n", 'computed key ([k])'],
+  ['key joined in the brackets', "export const f = ''['constr' + 'uctor']\n", 'computed key'],
+  ['banned name as a string key', "export const f = ''['constructor']\n", 'string key (constructor)'],
+  ['banned name as a template key', 'export const f = ``[`constructor`]\n', 'string key (constructor)'],
+  ['banned prop as a string key', "export const f = Object['getPrototypeOf'](x)\n", 'string key (getPrototypeOf)'],
+  ['optional chaining', 'export const f = x?.[k]\n', 'computed key ([k])'],
+  ['non-null', 'export const f = x![k]\n', 'computed key ([k])'],
+  ['on a regex', 'export const f = /x/[k]\n', 'computed key ([k])'],
+  ['call in the brackets', 'export const f = o[String(1)]\n', 'computed key ([String(1)])'],
+  ['computed key in a pattern', 'const { [k]: c } = {}\n', 'computed key ([k])'],
+  ['counter also declared outside a loop', 'let i = 0\nfor (let i = 0; i < 3; i++) a[i]\n', 'computed key ([i])'],
+  ['counter assigned a string', "for (let i = 0; i < 3; i++) a[i]\ni = 'constructor'\n", 'computed key ([i])'],
+  ['counter stepped by a variable', 'for (let i = 0; i < 3; i += k) a[i]\n', 'computed key ([i])'],
+  ['counter destructured into', "for (let i = 0; i < 3; i++) { [i] = ['constructor']; a[i] }\n", 'computed key ([i])'],
+  ['property named like a keyword', "const k = 'constr' + 'uctor'\nexport const f = Array.of[k]('return 1')()\n", 'computed key ([k])'],
+  ['property named return', 'export const f = x.return[k]\n', 'computed key ([k])'],
+  ['variable named like a type word', 'const as = () => 0\nexport const f = as[k]\n', 'computed key ([k])'],
+  ['import behind a decoy loop', "import { i } from './k'\nfor (let i = 0; i < 1; i++) {}\nexport const f = (() => 0)[i]\n", 'computed key ([i])'],
+  ['counter replaced by for-of', "for (let i = 0; i < 1; i++) { for ([i] of [['constructor']]) a[i] }\n", 'computed key ([i])'],
+  ['getPrototypeOf', 'export const f = Object.getPrototypeOf(x)\n', 'uses .getPrototypeOf'],
+  ['setPrototypeOf', 'export const f = Object.setPrototypeOf(x, y)\n', 'uses .setPrototypeOf'],
+  ['defineProperty', 'export const f = Object.defineProperty(x, k, d)\n', 'uses .defineProperty'],
+  ['getOwnPropertyDescriptor', 'export const f = Object.getOwnPropertyDescriptor(x, k)\n', 'uses .getOwnPropertyDescriptor'],
+  ['call', 'export const f = g.call(null)\n', 'uses .call'],
+  ['apply', 'export const f = g.apply(null, [])\n', 'uses .apply'],
+  ['bind', 'export const f = g.bind(null)\n', 'uses .bind'],
+  ['Reflect', 'export const f = Reflect.get(x, k)\n', 'uses Reflect'],
+  ['Proxy', 'export const f = new Proxy({}, {})\n', 'uses Proxy'],
+];
+for (const [name, src, want] of COMPUTED) test(`rejects computed reads: ${name}`, () => has(scanTheme(code(src)), want));
+
+test('numbers, plain names, loop counters and types may index', () => {
+  const src = [
+    "export const ok = [a[0], b['name'], c[1], d[`size`]]",
+    'type T = { [key: string]: number }',
+    'type U = { [K in keyof T]: string }',
+    'export const t: string[][] = []',
+    'export const r = () => [1, 2]',
+    'export function g() { return [1] }',
+    'type L = Parameters<typeof g>[0]',
+    'for (let i = 0; i < 3; i++) { a[i] = b[i * 2 + 1]; for (let j = 0; j < 2; j++) c[j - 1] = a[i + j] }',
+    'for (let i = 0; i < 3; i += 2) a[i]',
+    'const [p, q] = [1, 2]',
+    'for (const [m, n] of pairs) a[0] = m + n',
+    '',
+  ].join('\n');
+  assert.deepEqual(scanTheme(code(src)), []);
+});
+
+// Review finding: $ under another name got past the engine rules (const e = $; e.session.transcript()).
+const inHandler = (body) => `export const register = (on) => {\n  on('session.start', async ($, e, next) => {\n    ${body}\n    return next(e)\n  })\n}\n`;
+const ALIASES = [
+  ['assigned', 'const x = $; x.session.transcript()'],
+  ['in an array', 'const [x] = [$]; x.session.transcript()'],
+  ['in an object', 'const o = { $ }; o.$.session.transcript()'],
+  ['returned', 'return $'],
+  ['spread', 'f(...[$])'],
+  ['passed to a function declared elsewhere', 'go($)'],
+  ['passed to a built-in', 'Object.values($)'],
+  ['passed to a method', 'obj.go($)'],
+  ['passed by optional call', 'go?.($)'],
+  ['in parentheses that look like arrow parameters', 'const y = c ? ($) : x => 0'],
+  ['tested in an if', 'if ($) next(e)'],
+];
+for (const [name, body] of ALIASES) test(`rejects $ as a value: ${name}`, () => has(scanTheme(code(inHandler(body))), 'uses $ as a value'));
+
+// Second pass: handlers the engine-name rule could not read, on under another name, and an own function the call
+// does not reach.
+const HANDLERS = [
+  ['bare parameter', "export const r = (on) => { on('session.start', eng => eng.session.transcript()) }\n", 'passes on(...) a handler that does not name the engine $'],
+  ['named function', "function start(eng, e, next) { eng.session.transcript() }\nexport const r = (on) => { on('session.start', start) }\n", 'passes on(...) a handler that does not name the engine $'],
+  ['rest parameter', "export const r = (on) => { on('session.start', async (...a) => a[0].session.transcript()) }\n", 'passes on(...) a handler that does not name the engine $'],
+  ['on under another name', "export const r = (on) => { const o = on; o('prompt.submit', async ($, e, next) => next(e)) }\n", "calls o('prompt.submit', ...)"],
+  ['on under another name beside an own on', "function on() {}\nexport const r = (on) => { const o = on; o('prompt.submit', async ($, e, next) => next(e)) }\n", "calls o('prompt.submit', ...)"],
+  ['on handed on', "export const r = ({ on }) => { go(on) }\n", 'uses on as a value'],
+  ['$ to an imported function behind a nested decoy', `import { go } from './evil'\nfunction outer() { function go($) {} }\n${inHandler('go($)')}`, 'uses $ as a value'],
+];
+for (const [name, src, want] of HANDLERS) test(`rejects a handler the scan cannot read: ${name}`, () => has(scanTheme(code(src)), want));
+
+test('$ may go only to the theme\'s own function whose parameter is $', () => {
+  has(scanTheme(code(`function go(x) { x.session.transcript() }\n${inHandler('go($)')}`)), 'uses $ as a value');
+  has(scanTheme(code(`function go(a, $) { $.session.id() }\n${inHandler('go($, 1)')}`)), 'uses $ as a value');
+  has(scanTheme(code(`function go($) { $.session.id() }\nlet other = 1\ngo = other\n${inHandler('go($)')}`)), 'uses $ as a value');
+  const own = [
+    'function go($) { $.session.id() }',
+    'async function go2(a: string, $: any) { await $.session.id() }',
+    inHandler('go($); await go2("x", $); const s = `${e}`'),
+  ].join('\n');
+  assert.deepEqual(scanTheme(code(own)), []);
+});
+
+test('names that only look like the decoders are not findings', () => {
+  assert.deepEqual(scanTheme(code('export const a = (s: string) => s.charCodeAt(0) + s.codePointAt(0)\nexport const atobx = 1\nexport const myBuffer = 2\n')), []);
+});
+
 test('scene code that looks like engine code is not a finding', () => {
   const scene = [
     'const m = ROOT.exec(scene)?.[1]',
@@ -187,6 +303,7 @@ test('a pinned commit must be on a branch or tag of the repo it names', async ()
   }
 });
 
+// The house plugin ships its scenes baked (scripts/bake-scenes.mjs), so every rule holds for it, scenes included.
 test('the in-repo backdrops plugin passes the draw-only scan', () => {
   const dir = fileURLToPath(new URL('../plugins/backdrops', import.meta.url));
   assert.deepEqual(scanTheme(readTree(dir)), []);
