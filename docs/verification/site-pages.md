@@ -217,8 +217,8 @@ Make a background in Studio, sign in with GitHub and press Post. A finished post
 code, like `/backdrop 7KQ2X4`, that works for anyone with the plugin. Choose Unlisted to get a code without showing
 it on the board or your profile.
 
-The code works within seconds of posting. If you change the picture later, the post gets a new code and the old
-one keeps working.
+The code works within seconds of posting. Other people see it on your post after a quick check, usually within a
+couple of hours. If you change the picture later, the post gets a new code and the old one keeps working.
 
 **Where it shows**
 
