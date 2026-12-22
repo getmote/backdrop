@@ -16,6 +16,8 @@ const CHECKED = 'scenes-checked'
 /** The store holds 4 MiB in all. */
 const ROOM = 3 * 1024 * 1024
 const WAIT = 8000
+/** How many of the latest sessions' own choices count as in use. */
+const SESSIONS = 5
 const DAY = 86_400_000
 
 export type Glass = { blur: number; tint: string; opacity: number }
@@ -59,9 +61,12 @@ const ready = new Map<string, Background>()
 
 /** A background this machine already holds. Never asks the network. */
 export async function held($: EngineInterface, code: string): Promise<Background | undefined> {
-  const now = ready.get(code)
-  if (now !== undefined) return now
-  const b = read(await $.store.get(KEPT + code), code)
+  // The store is asked every time: another session may have dropped it since, because it was taken down.
+  const raw = await $.store.get(KEPT + code)
+  const known = ready.get(code)
+  if (known !== undefined && (raw as { scene?: unknown } | undefined)?.scene === known.scene) return known
+  ready.delete(code)
+  const b = read(raw, code)
   if (b !== undefined) ready.set(code, b)
   return b
 }
@@ -80,24 +85,30 @@ export async function heldAll($: EngineInterface): Promise<Background[]> {
   return out
 }
 
-/** Makes room, the oldest first, but never one a project is set to. Then keeps this one as the newest. */
-async function keep($: EngineInterface, b: Background): Promise<void> {
-  await $.store.delete(KEPT + b.code)
+/** The codes projects and the latest sessions are set to. */
+async function inUse($: EngineInterface): Promise<Set<string>> {
+  const keys = await $.store.keys()
   const used = new Set<string>()
-  for (const k of await $.store.keys()) {
-    const code = k.startsWith('project') ? codeOfName(await $.store.get(k)) : undefined
+  for (const k of [...keys.filter(k => k.startsWith('project')), ...keys.filter(k => k.startsWith('session:')).slice(-SESSIONS)]) {
+    const v = await $.store.get(k)
+    const code = codeOfName(typeof v === 'object' && v !== null ? (v as { theme?: unknown }).theme : v)
     if (code !== undefined) used.add(code)
   }
-  const others: { code: string; size: number }[] = []
-  for (const code of await codesHeld($)) others.push({ code, size: JSON.stringify((await $.store.get(KEPT + code)) ?? null).length })
+  return used
+}
+
+/** Keeps this one as the newest. Makes room first: the oldest go, and those in use only when nothing else is left. */
+async function keep($: EngineInterface, b: Background): Promise<void> {
+  const used = await inUse($)
+  const others = (await codesHeld($)).filter(code => code !== b.code)
   let left = ROOM - JSON.stringify(stored(b)).length
-  for (const o of others) if (used.has(o.code)) left -= o.size
-  for (const o of others.filter(o => !used.has(o.code))) {
-    left -= o.size
+  for (const code of [...others.filter(c => used.has(c)), ...others.filter(c => !used.has(c))]) {
+    left -= JSON.stringify((await $.store.get(KEPT + code)) ?? null).length
     if (left >= 0) continue
-    await $.store.delete(KEPT + o.code)
-    ready.delete(o.code)
+    await $.store.delete(KEPT + code)
+    ready.delete(code)
   }
+  await $.store.delete(KEPT + b.code)
   await $.store.set(KEPT + b.code, stored(b))
   ready.set(b.code, b)
 }

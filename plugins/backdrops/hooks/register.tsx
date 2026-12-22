@@ -305,7 +305,9 @@ export const register: Register = on => {
     void dropRevoked($)
       .then(async gone => {
         const now = gone.length > 0 ? await chosen($) : undefined
-        if (now !== undefined && now.theme === undefined) await clearBackdrop($)
+        if (now === undefined) return
+        if (now.theme === undefined) await clearBackdrop($)
+        else await setBackdrop($, now.theme)
       })
       .catch(error => $.ui.log(`Backdrop could not check for backgrounds taken down: ${why(error)}`, { to: 'debug' }))
     return next(e)

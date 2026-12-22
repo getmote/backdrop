@@ -90,7 +90,7 @@ To remember your choice, it uses its own plugin store on your machine:
   session's id. Up to 200 sessions, the oldest deleted first.
 
 - for a code you used: the background itself with its title, its maker's GitHub name and its glass settings. About 3 MB
-  at most, the oldest dropped first, but never one a project is set to. With it, the day of the last check for codes
+  at most, the oldest dropped first and those your projects use last. With it, the day of the last check for codes
   taken down.
 
 `/backdrop off` deletes the project's entry and the current session's.

@@ -144,6 +144,25 @@ describe('Short codes', () => {
     expect(w.cleared.length).toBeGreaterThan(before)
   })
 
+  test('a taken down session choice gives way to the project theme', async ($, on) => {
+    const w = world(on, { '5KQ2X6': { status: 200, body: scene('5KQ2X6') }, revoked: { status: 200, body: { codes: ['5KQ2X6'] } } })
+    await $.command.run(run('coastal'))
+    await $.command.run(run('5KQ2X6 session'))
+    await $.session.start(START)
+    await settle($)
+    expect(JSON.stringify(w.shown.at(-1))).toContain('coastal')
+  })
+
+  test('a copy another session dropped is not used from memory', async ($, on) => {
+    const answers: Record<string, Answer> = { '5KQ2X7': { status: 200, body: scene('5KQ2X7') } }
+    const w = world(on, answers)
+    await $.command.run(run('5KQ2X7'))
+    w.store.delete('scene:5KQ2X7')
+    answers['5KQ2X7'] = { status: 410, body: { error: 'gone' } }
+    expect(((await $.ui.render(draw('code-5KQ2X7'))) as { type?: string }).type).toBe('Text')
+    expect(said(await $.command.run(run('5KQ2X7')))).toContain('was taken down')
+  })
+
   test('list names the codes used, the last first', async ($, on) => {
     world(on, { '6KQ2X4': { status: 200, body: scene('6KQ2X4') }, '6KQ2X5': { status: 200, body: scene('6KQ2X5', { title: 'Low tide' }) } })
     await $.command.run(run('6KQ2X4'))
