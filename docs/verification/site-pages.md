@@ -44,11 +44,17 @@ writes to its own store on your computer, which Claude Code keeps for each plugi
   path. The path itself is not kept. (Version 0.4.0 kept the path; the plugin moves such an entry to the fingerprint
   the first time it reads it.)
 - for each session where you add `session` to the command, to set or clear a theme for that session only: the
-  session's id and the theme's name, or that the session has none. It keeps up to 200 such sessions and deletes the
-  oldest as new ones are written.
+  session's id and the theme's name, or that the session has none. It keeps up to 200 such sessions and deletes the oldest as new ones are written.
+- for each short code you use: the background itself with its title, its maker's GitHub name and its glass settings,
+  about 3 MB at most, and the day it last checked for codes taken down.
 
-That is all it keeps. The plugin sends nothing anywhere: it makes no network requests, reads no files and sees
-nothing of your conversations. BasaltLabs receives no data from it.
+That is all it keeps. It reads no files and sees nothing of your conversations. The built-in themes work offline and
+send nothing.
+
+When you run `/backdrop` with a short code, the plugin downloads that background from api.backdrop.dev. The request
+holds the code and nothing about you or your project. While you keep a downloaded background, the plugin also asks,
+at most once a day, for the list of codes that were taken down; it doesn't say which ones you have. Cloudflare,
+which runs that service, sees your IP address, as with any web request. We don't store it.
 
 `/backdrop off` in a project deletes that project's entry and the current session's. Entries for other sessions stay
 until newer ones take their place.
@@ -75,8 +81,7 @@ What we keep about you:
 - **Sessions.** One cookie for each browser you sign in on. We store only a keyed hash of it, with when it was made,
   last used and ends. Sessions renew once a day while you use the site and end 30 days after the last renewal.
 - **Posts.** For each background you post: its recipe (the layers, their settings, the colours and the glass), the
-  title, tags, whether it's finished, when you posted and last changed it, and its earlier recipes. Anyone can see a
-  post, under your GitHub name, until you delete it.
+  title, tags, whether it's finished or unlisted, its short code, the scene made from it, when you posted and last changed it, and its earlier recipes. Anyone can see a post, under your GitHub name, until you delete it. An unlisted post stays off the board and your profile, but anyone with its link or code can see it. When you delete a post, its code stops working for anyone new; people who already used it keep the copy on their computer.
 - **Reports.** When you report a post: which post, your account, the reason you pick, an optional note and when.
 - **Daily counts.** How many posts, edits and reports you made each day, to limit spam. Deleted after two days.
 
@@ -188,10 +193,11 @@ Installing changes nothing until you pick a theme.
 | --- | --- |
 | `/backdrop <name>` | Applies a theme to this project. Later sessions of the project start with it. |
 | `/backdrop <name> session` | Applies it to this session only. |
-| `/backdrop list` | Names the themes and the one that is on. `/backdrop` alone does the same. |
+| `/backdrop <code>` | Applies a background shared on backdrop.dev, by its six-character code or its link. It downloads once, then works offline. |
+| `/backdrop list` | Names the themes, the codes you have used and the one that is on. `/backdrop` alone does the same. |
 | `/backdrop off` | Clears the project's theme. `/backdrop off session` clears it for this session only. |
 
-Names ignore case.
+Names and codes ignore case.
 
 **Themes**
 
@@ -205,6 +211,15 @@ Names ignore case.
 | Blossom Dawn | `/backdrop blossom-dawn` | `spring`, `blossom`, `rabbit` |
 | Firefly Meadow | `/backdrop firefly-meadow` | `summer`, `fireflies`, `meadow` |
 
+**Make your own**
+
+Make a background in Studio, sign in with GitHub and press Post. A finished post goes on the board and gets a short
+code, like `/backdrop 7KQ2X4`, that works for anyone with the plugin. Choose Unlisted to get a code without showing
+it on the board or your profile.
+
+The code takes a few minutes to start working. If you change the picture later, the post gets a new code and the old
+one keeps working.
+
 **Where it shows**
 
 Backdrops is a Claude Code mod. The scene draws behind the session window in the Code tab of Claude Desktop, under
@@ -214,12 +229,12 @@ With reduced motion on, the scenes hold still.
 **What it does**
 
 It registers one command, `/backdrop`, sets the backdrop and draws the scene you chose. Each scene is an SVG that moves
-by its own CSS: it runs no scripts, makes no network requests and reads no files. What it keeps is on the
+by its own CSS: it runs no scripts, loads nothing and reads no files. The plugin goes online only for short codes. What it keeps is on the
 [privacy page](https://backdrop.dev/privacy).
 
 **Your account**
 
-The plugin needs no account. Signing in to backdrop.dev with GitHub is optional and only gives you a profile there.
+The plugin needs no account. Signing in to backdrop.dev with GitHub is optional: it gives you a profile and lets you post.
 What that keeps is on the [privacy page](https://backdrop.dev/privacy).
 
 **Source**
