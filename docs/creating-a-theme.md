@@ -153,18 +153,21 @@ CI reads the scene as written, so:
 
 - Write it as one plain literal, ``export const SCENE = `<svg ...>...</svg>` ``, and draw it with
   `<Svg source={SCENE} />`. No `${...}` in it, no `+`, no function or method that builds or changes it.
-- Nothing loads from outside: `href` names an element in the scene (`#glow`), every `url()` is `url(#id)`, and an
-  `<image>` holds its picture as `data:image/png`, `jpeg`, `gif` or `webp` in base64. No `@import` or `@font-face`.
+- Claude Desktop checks a scene before it draws it, and leaves out the whole scene, without a message, when one thing
+  is off its list. CI finds the same things and names them.
+- Nothing loads from outside: `href` names an element in the scene (`#glow`) and every `url()` is `url(#id)`. No
+  `@import` or `@font-face`, no pictures (`<image>`), no `data:` address and no backslash.
 - Elements: shapes, `g`, `defs`, `symbol`, `use`, text, gradients, patterns, clips, masks, markers, filters and
-  their `fe*` primitives, `style`, `title`, `desc`, `metadata`, `image`, and `animate`, `animateTransform`,
-  `animateMotion`, `set`, `mpath`. No `script`, `foreignObject`, `a`, `on...` handlers or `javascript:`.
+  their `fe*` primitives, `style`, `title`, `desc`, `metadata`, and `animate`, `animateTransform`, `animateMotion`,
+  `set`, `mpath`. No `feTile`, `feImage` or lighting filters, and no `script`, `foreignObject`, `a`, `on...` handlers or `javascript:`.
 - Well formed XML: quoted attributes, closed tags, no DOCTYPE or entities beyond `&lt; &gt; &amp; &quot; &apos;`,
   and `<` inside `<style>` only as a CDATA wrapper. Only the SVG and xlink namespaces.
 - No string elsewhere in your code holds an address or `url(`.
 
 - Give the root `viewBox` and `preserveAspectRatio="xMidYMid slice"` so it fills a wide window and a tall one.
   Use `@media` rules inside the `<style>` to move things for narrow or tall boxes.
-- Keep it under 131,072 characters.
+- Keep it under 131,072 characters, 128 nested elements, 512 filter primitives and 256 patterns, masks, clips and
+  markers. The number of links (`use` and those four) times the deepest nesting stays under 4,096.
 - Keep the subject away from the middle, where chat text sits, and the bottom, where the message box sits.
 - Animate in small steps (`animation: ... steps(600)`) when filters are heavy, so the picture is redrawn a few times
   a second rather than every frame.

@@ -12,8 +12,7 @@ const bad = (body) => {
 };
 
 // A scene that uses everything a scene may: the xml declaration, xlink, a CDATA style with url(#id) inside var(),
-// @media and @keyframes, gradients, a pattern, filters with feImage on an element, a mask, a clip, text, a picture
-// held in the scene, SMIL that moves and recolours, comments and the five entities.
+// @media and @keyframes, gradients, a pattern, filters, a mask, a clip, text, SMIL that moves and recolours, comments and the five entities.
 const GOOD = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
 <!-- a quiet sea -->
@@ -29,7 +28,7 @@ const GOOD = `<?xml version="1.0" encoding="UTF-8"?>
 <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient>
 <radialGradient id="glow"><stop offset="0" stop-color="#9a9a9a"/></radialGradient>
 <pattern id="bay" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="2" height="2" fill="#111"/></pattern>
-<filter id="d" color-interpolation-filters="sRGB"><feTurbulence baseFrequency="0.01" numOctaves="2"/><feImage href="#dot"/><feComponentTransfer><feFuncR type="discrete" tableValues="0 .5 1"/></feComponentTransfer><feGaussianBlur stdDeviation="2"/></filter>
+<filter id="d" color-interpolation-filters="sRGB"><feTurbulence baseFrequency="0.01" numOctaves="2"/><feComponentTransfer><feFuncR type="discrete" tableValues="0 .5 1"/></feComponentTransfer><feGaussianBlur stdDeviation="2"/></filter>
 <mask id="m"><rect width="1600" height="1000" fill="url(#glow)"/></mask>
 <clipPath id="c"><circle cx="800" cy="500" r="400"/></clipPath>
 <symbol id="dot"><circle r="2"/></symbol>
@@ -38,7 +37,6 @@ const GOOD = `<?xml version="1.0" encoding="UTF-8"?>
 <g class="s" mask="url(#m)" clip-path="url(#c)" style="isolation:isolate;mix-blend-mode:plus-lighter">
 <rect class="w" width="1600" height="1000" fill="url('#bay')"/>
 <use href="#dot" x="10"/><use xlink:href="#dot" x="20"/>
-<image width="16" height="10" href="${png(4, 4)}"/>
 <text x="10" y="20" xml:space="preserve">Hi<tspan dx="2">there</tspan></text>
 <circle r="3"><animateMotion dur="9s" repeatCount="indefinite"><mpath href="#track"/></animateMotion></circle>
 <rect width="4" height="4"><animate attributeName="fill" values="#000;#fff;url(#glow)" dur="3s" repeatCount="indefinite"/><set attributeName="opacity" to="0.5" begin="1s"/><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="9s"/></rect>
@@ -59,9 +57,9 @@ test('the size cap matches what Claude Desktop draws', () => {
 });
 
 test('loads from outside are findings', () => {
-  has(bad('<image href="https://x.dev/a.png"/>'), 'must be a picture held in the scene');
-  has(bad('<image xlink:href="https://x.dev/a.png"/>'), 'must be a picture held in the scene');
-  has(bad('<image href="//x.dev/a.png"/>'), 'must be a picture held in the scene');
+  has(bad('<image href="https://x.dev/a.png"/>'), 'points outside the scene');
+  has(bad('<image xlink:href="https://x.dev/a.png"/>'), 'points outside the scene');
+  has(bad('<image href="//x.dev/a.png"/>'), 'points outside the scene');
   has(bad('<use href="https://x.dev/s.svg#a"/>'), 'points outside the scene');
   has(bad('<use xlink:href="s.svg#a"/>'), 'points outside the scene');
   has(bad('<filter id="f"><feImage href="https://x.dev/a.png"/></filter>'), 'points outside the scene');
@@ -79,13 +77,33 @@ test('loads from outside are findings', () => {
   has(bad('<style>@namespace h url(http://www.w3.org/1999/xhtml);</style>'), 'uses @namespace');
 });
 
-test('a picture in the scene must be held in it, never another SVG', () => {
-  assert.deepEqual(checkSvg(wrap(`<image href="${png(2, 2)}"/>`)), []);
-  const inner = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><image href="https://x.dev/a.png"/></svg>').toString('base64');
-  has(bad(`<image href="data:image/svg+xml;base64,${inner}"/>`), 'must be a picture held in the scene');
-  has(bad('<image href="data:image/svg+xml,%3Csvg%3E%3Cimage href=%22https://x.dev%22/%3E%3C/svg%3E"/>'), 'must be a picture held in the scene');
+test('what Claude Desktop refuses is a finding: it leaves out the whole scene', () => {
+  const out = 'leaves out a whole scene';
+  has(bad(`<image href="${png(2, 2)}"/>`), out);
+  has(bad('<image href="#dot"/>'), out);
+  for (const el of ['feTile', 'feImage', 'feDiffuseLighting', 'feSpecularLighting', 'feDistantLight', 'fePointLight', 'feSpotLight']) has(bad(`<filter id="f"><${el}/></filter>`), `uses <${el}>, and Claude Desktop ${out}`);
   has(bad('<use href="data:image/png;base64,AAAA"/>'), 'points outside the scene');
-  has(bad(`<rect style="fill:url(data:image/svg+xml;base64,${inner})"/>`), 'points outside the scene');
+  has(bad('<rect style="fill:url(data:image/png;base64,AAAA)"/>'), 'points outside the scene');
+  has(bad('<text style="--a:data:x">a</text>'), 'holds a data: address');
+  has(bad('<style>.a\\:b{fill:red}</style>'), 'has a backslash');
+  has(bad('<style>.a{width:attr(x)}</style>'), 'uses attr()');
+  has(bad('<style>@foo x;</style>'), 'uses @foo');
+  has(bad('<style>@media (min-width:1px) and (prefers-color-scheme:no-preference){.a{fill:red}}</style>'), 'prefers-color-scheme');
+  has(bad('<rect><animate attributeName="style" to="fill:red"/></rect>'), 'animates style');
+  has(bad('<g xlink:title="x"/>'), 'is a prefixed attribute');
+  assert.deepEqual(checkSvg(wrap('<style>@media (prefers-color-scheme:dark){.a{fill:rgb(1 2 3);transform:translateX(calc(1px + 2px))}}</style>')), []);
+});
+
+test('the limits Claude Desktop draws by', () => {
+  const many = (n, x) => Array.from({ length: n }, (_, i) => (typeof x === 'string' ? x : x(i))).join('');
+  const nest = (n) => many(n, '<g>') + many(n, '</g>');
+  assert.deepEqual(checkSvg(wrap(nest(127))), []);
+  has(bad(nest(128)), '129 elements nested in one another; Claude Desktop draws at most 128');
+  assert.deepEqual(checkSvg(wrap(`<filter id="f">${many(512, '<feOffset/>')}</filter>`)), []);
+  has(bad(`<filter id="f">${many(513, '<feOffset/>')}</filter>`), '513 filter primitives');
+  has(bad(many(257, (i) => `<clipPath id="c${i}"/>`)), '257 patterns, masks, clips and markers');
+  has(bad(`<g id="a"/>${many(130, (i) => `<use id="u${i}" href="#a"/>`)}${nest(40)}`), 'links');
+  has(bad(`<g style="x:${many(129, '(')}${many(129, ')')}"/>`), '129 brackets nested');
 });
 
 test('url() with whitespace, newlines, quotes and odd case is still read', () => {
@@ -109,7 +127,7 @@ test('CSS escapes and comments do not hide a url()', () => {
 });
 
 test('XML character references and entities do not hide an address', () => {
-  has(bad('<image href="&#104;ttps://x.dev/a.png"/>'), 'must be a picture held in the scene');
+  has(bad('<image href="&#104;ttps://x.dev/a.png"/>'), 'points outside the scene');
   has(bad('<use href="&#x68;ttps://x.dev/a#b"/>'), 'points outside the scene');
   has(bad('<rect fill="&#x75;rl(https://x.dev)"/>'), 'points outside the scene');
   has(bad('<style>.a{fill:&#117;rl(https://x.dev)}</style>'), 'points outside the scene');
@@ -177,7 +195,7 @@ test('bases, namespaces and prefixed attributes are findings', () => {
   has(bad('<use XLINK:HREF="https://x.dev/a#b"/>'), 'points outside the scene');
   has(bad('<rect inkscape:label="x"/>'), 'is a prefixed attribute');
   has(bad('<svg:script>x</svg:script>'), 'uses <svg:script>');
-  has(bad('<image src="https://x.dev/a.png"/>'), 'must be a picture held in the scene');
+  has(bad('<image src="https://x.dev/a.png"/>'), 'points outside the scene');
 });
 
 test('CSS that loads or runs is a finding', () => {
@@ -212,7 +230,7 @@ test('title, desc and metadata hold text only, and <style> holds no XML comment'
   has(bad('<desc><style><!-- @import "//x.dev/a.css"; --></style></desc>'), 'inside <desc>, which holds text only');
   has(bad('<desc><style><!-- @import "//x.dev/a.css"; --></style></desc>'), 'comment (<!--) inside <style>');
   has(bad('<desc><image srcset="//x.dev/a 1x"/></desc>'), 'inside <desc>');
-  has(bad('<image srcset="//x.dev/a 1x"/>'), '<image srcset> must be a picture held in the scene');
+  has(bad('<image srcset="//x.dev/a 1x"/>'), 'points outside the scene');
   has(bad('<title><rect/></title>'), 'inside <title>');
   has(bad('<metadata><g/></metadata>'), 'inside <metadata>');
   has(bad('<style><!-- .a{} --></style>'), 'comment (<!--) inside <style>');

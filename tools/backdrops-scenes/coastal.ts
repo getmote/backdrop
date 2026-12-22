@@ -134,21 +134,23 @@ function caustics(): { defs: string; css: string; body: string } {
     core.push(c > 0.7 ? '1' : '0')
   }
   // Glints: where the light is brightest, one cell in sixteen (the Bayer tile's first threshold) jumps to the pale
-  // ink, as the canvas does. A dot every 4 cells is tiled over the scene and kept only inside the brightest lines.
+  // ink, as the canvas does. The waves' blue is wiped everywhere but in a dot every 4 cells (#dots), so blue says where
+  // a glint may be and red carries the light. (No feTile: Claude Desktop leaves out a whole scene that has one.)
   const h = num(VH * 0.38, 1)
   const t = table.join(' ')
   defs +=
     `<filter id="fold" filterUnits="userSpaceOnUse" x="0" y="0" width="${VW}" height="${h}" color-interpolation-filters="sRGB">` +
-    `<feComponentTransfer in="SourceGraphic" result="light"><feFuncR type="table" tableValues="${t}"/><feFuncG type="table" tableValues="${t}"/><feFuncB type="table" tableValues="${t}"/></feComponentTransfer>` +
-    `<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0"/>` +
+    `<feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 1 0"/>` +
+    `<feComponentTransfer result="light"><feFuncR type="table" tableValues="${t}"/><feFuncG type="table" tableValues="${t}"/><feFuncB type="table" tableValues="${t}"/></feComponentTransfer>` +
+    `<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0"/>` +
     `<feComponentTransfer result="core"><feFuncA type="discrete" tableValues="${core.join(' ')}"/></feComponentTransfer>` +
-    `<feFlood x="0" y="0" width="${C}" height="${C}" flood-color="${lift(P, 'water', 0.6, WSPAN)}"/>` +
-    `<feComposite x="0" y="0" width="${4 * C}" height="${4 * C}"/><feTile x="0" y="0" width="${VW}" height="${h}"/>` +
+    `<feFlood flood-color="${lift(P, 'water', 0.6, WSPAN)}"/>` +
     `<feComposite in2="core" operator="in" result="glints"/>` +
     `<feComposite in="light" in2="glints" operator="arithmetic" k2="1" k3="1"/></filter>` +
+    `<pattern id="dots" width="${4 * C}" height="${4 * C}" patternUnits="userSpaceOnUse"><path d="M${C} 0H${4 * C}V${4 * C}H0V${C}H${C}Z" fill="#ff0"/></pattern>` +
     `<linearGradient id="fallG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${num(VH * 0.38, 1)}"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>` +
     `<mask id="fall" maskUnits="userSpaceOnUse" x="0" y="0" width="${VW}" height="${VH}"><rect width="${VW}" height="${num(VH * 0.38, 1)}" fill="url(#fallG)"/></mask>`
-  const body = `<g mask="url(#fall)" style="mix-blend-mode:plus-lighter"><g filter="url(#fold)">${inner}</g></g>`
+  const body = `<g mask="url(#fall)" style="mix-blend-mode:plus-lighter"><g filter="url(#fold)">${inner}<rect width="${VW}" height="${h}" fill="url(#dots)" style="mix-blend-mode:multiply"/></g></g>`
   return { defs, css, body }
 }
 
