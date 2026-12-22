@@ -1,2 +1,5 @@
-BreadBanana-T
-Basaltlabs-app
+# One maintainer a line: the GitHub login, then the account's numeric id (gh api users/<login> --jq .id).
+# CI matches the pull request author's id, never the login: a renamed account frees its login for someone else.
+# A line without an id makes nobody a maintainer. Keep the logins for people, and in step with .github/CODEOWNERS.
+BreadBanana-T 251998384
+Basaltlabs-app 273916896

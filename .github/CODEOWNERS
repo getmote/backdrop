@@ -1,0 +1,11 @@
+# Code owners: with "Require review from Code Owners" on for main, a pull request that touches a file owned here
+# needs an approval from one of its owners. Owners must be people (or a team) with write access to this repo, or
+# GitHub ignores the line. Keep the logins in step with MAINTAINERS (scripts/check.test.mjs checks that).
+#
+# Everything is the maintainers'. The later lines, with no owner, leave the community data folders without a code
+# owner: the gate checks those files, and the usual approval from someone with write access merges them. The last
+# matching line wins.
+* @BreadBanana-T @Basaltlabs-app
+/themes/
+/motes/
+/makers/
