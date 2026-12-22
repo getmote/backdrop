@@ -45,7 +45,8 @@ test('register.tsx draws each theme with the scene baked for its id', () => {
   assert.deepEqual([...imports.values()].sort(), ids, 'one import per baked scene');
   for (const [id, name] of listed) assert.equal(imports.get(name), id, `THEMES ${id} names the scene baked for it`);
   for (const [id, name] of drawn) assert.equal(imports.get(name), id, `ui.render draws ${id} with the scene baked for it`);
-  assert.equal((lex(src).bare.match(/<\s*Svg\b/g) ?? []).length, ids.length, 'no other <Svg> in code');
+  assert.equal((lex(src).bare.match(/<\s*Svg\b/g) ?? []).length, ids.length + 1, 'no other <Svg> in code but the one for a downloaded background');
+  assert.equal(src.match(/<Svg source=\{theme\.scene\}/g)?.length, 1);
   const named = [...src.matchAll(/case '([a-z0-9-]+)':\s*return '([a-z0-9-]+)'/g)];
   assert.deepEqual(named.map((m) => m[1]).sort(), ids, 'idOf names every theme');
   for (const m of named) assert.equal(m[2], m[1], `idOf gives ${m[1]} its own id`);

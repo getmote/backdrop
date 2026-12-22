@@ -1,15 +1,17 @@
 // Backdrop themes for Claude Desktop: dithered scenes behind the session window.
-// Installing changes nothing. /backdrop <name> applies a theme to this project, /backdrop <name> session to this
+// Installing changes nothing. /backdrop <name> applies a theme to this project, /backdrop <code> a background made in
+// Backdrop Studio by its short code (codes.ts, the only part that goes online), /backdrop <name> session to this
 // session only, /backdrop list (or /backdrop alone) names them, /backdrop off clears (add "session" for this session
 // only). The choice is kept, so the next session of the project starts the way you left it.
 //
 // The module only draws: it sets a backdrop, draws its scene, registers one command and keeps the choice in its
 // own store, under a fingerprint of the project's folder path and the session id. Scenes are SVG strings animated by
-// their own CSS: no scripts, no network, no files read.
+// their own CSS: they run no scripts and load nothing. No files are read.
 import type { EngineInterface, Register } from 'claude-code'
 
 // Each scene file is baked from its generator in tools/backdrops-scenes by scripts/bake-scenes.mjs: one plain SVG
 // literal, so the scan can check it.
+import { type Background, background, codeIn, codeOfName, dropRevoked, held, heldAll, nameOf } from './codes'
 import { SCENE as BLOSSOM_DAWN } from './scenes/blossom-dawn'
 import { SCENE as COASTAL } from './scenes/coastal'
 import { SCENE as DUSK_CRESCENT } from './scenes/dusk-crescent'
@@ -99,6 +101,14 @@ function themeNamed(name: string): Theme | undefined {
 }
 
 const themeOf = (id: unknown): Theme | undefined => (typeof id === 'string' ? THEMES.find(t => t.id === id) : undefined)
+
+/** What can be behind a session: one of our themes, or a downloaded background. */
+type Pick = Theme | Background
+/** A theme or a held background by the name it is kept under. Never asks the network. */
+async function pickOf($: EngineInterface, id: unknown): Promise<Pick | undefined> {
+  const code = codeOfName(id)
+  return code === undefined ? themeOf(id) : held($, code)
+}
 const why = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 /** The engine as this mod uses it: `$.theme` sets and clears the backdrop. Typed here in case the declarations lag. */
@@ -116,7 +126,8 @@ function notThisWay(error: unknown): boolean {
  * A theme's id, each one written out. The backdrop is set by name, and the draw-only scan reads that every name
  * given to $.theme.set is one of these, never a scene.
  */
-function idOf(t: Theme): string {
+function idOf(t: Pick): string {
+  if ('code' in t) return nameOf(t.code)
   switch (t.id) {
     case 'still-pond':
       return 'still-pond'
@@ -140,7 +151,7 @@ function idOf(t: Theme): string {
  * Sets a theme's backdrop. The newest engines read the scene's name as `scene`, the ones before them as `id`; both
  * are given first, as Anthropic's theme-examples does, then each alone. Each call is written out plainly in its own try.
  */
-async function setBackdrop($: AnyEngine, t: Theme): Promise<{ isDrawn: boolean }> {
+async function setBackdrop($: AnyEngine, t: Pick): Promise<{ isDrawn: boolean }> {
   try {
     // @ts-expect-error An engine may lack this call: see AnyEngine.
     return await $.theme.set({ backdrop: { scene: idOf(t), id: idOf(t), glass: t.glass } })
@@ -197,9 +208,9 @@ async function projectSlots($: EngineInterface): Promise<{ slot: string; old: st
 }
 
 /** The project's theme, moving a choice kept the old way to its fingerprint slot on the way. */
-async function projectTheme($: EngineInterface): Promise<Theme | undefined> {
+async function projectTheme($: EngineInterface): Promise<Pick | undefined> {
   const { slot, old } = await projectSlots($)
-  const t = themeOf(await $.store.get(slot))
+  const t = await pickOf($, await $.store.get(slot))
   if (t !== undefined) return t
   const kept = await $.store.get(old)
   if (kept === undefined) return undefined
@@ -210,14 +221,14 @@ async function projectTheme($: EngineInterface): Promise<Theme | undefined> {
 }
 
 /** What this session should show: its own choice where it made one (a theme or none), else its project's. */
-async function chosen($: EngineInterface): Promise<{ theme: Theme | undefined; scope: 'session' | 'project' | 'none' }> {
+async function chosen($: EngineInterface): Promise<{ theme: Pick | undefined; scope: 'session' | 'project' | 'none' }> {
   const own = await sessionSlot($)
   if (own !== undefined) {
     const kept = await $.store.get(own)
     if (typeof kept === 'object' && kept !== null && 'theme' in kept) {
       const id = (kept as { theme: unknown }).theme
       if (id === null) return { theme: undefined, scope: 'session' }
-      const t = themeOf(id)
+      const t = await pickOf($, id)
       if (t !== undefined) return { theme: t, scope: 'session' }
     }
   }
@@ -252,9 +263,20 @@ async function listText($: EngineInterface): Promise<string> {
     const aka = t.names.filter(n => !n.includes(' ') && n !== t.id).join(', ')
     return `  ${t.id}: ${t.title}, ${t.blurb}${aka ? ` (also: ${aka})` : ''}${mark}`
   })
+  let codes: string[] = []
+  try {
+    codes = (await heldAll($)).map(b => {
+      const mark = now.theme?.id === b.id ? (now.scope === 'session' ? '  (on, this session)' : '  (on, this project)') : ''
+      return `  ${b.code}: ${b.title}${b.maker ? ` by @${b.maker}` : ''}${mark}`
+    })
+  } catch {
+    // The themes are listed all the same.
+  }
   return [
     'Backdrop themes:',
     ...lines,
+    ...(codes.length > 0 ? ['Codes you have used:', ...codes] : []),
+    '/backdrop <code> applies a background from backdrop.dev/board by its six-character code.',
     '/backdrop <name> applies one to this project. Add "session" for this session only.',
     '/backdrop off clears it ("off session" for this session only). Themes show in Claude Desktop.',
   ].join('\n')
@@ -267,7 +289,7 @@ export const register: Register = on => {
     try {
       await $.command.register({
         name: 'backdrop',
-        description: 'Animated Backdrop themes. /backdrop <name> [session], /backdrop list, /backdrop off [session].',
+        description: 'Animated Backdrop themes. /backdrop <name or code> [session], /backdrop list, /backdrop off [session].',
       })
     } catch (error) {
       $.ui.log(`Backdrop: /backdrop is not available (${why(error)})`, { to: 'debug' })
@@ -279,6 +301,13 @@ export const register: Register = on => {
     } catch (error) {
       $.ui.log(`Backdrop could not start: ${why(error)}`, { to: 'debug' })
     }
+    // Not waited for: a slow answer never holds up a session.
+    void dropRevoked($)
+      .then(async gone => {
+        const now = gone.length > 0 ? await chosen($) : undefined
+        if (now !== undefined && now.theme === undefined) await clearBackdrop($)
+      })
+      .catch(error => $.ui.log(`Backdrop could not check for backgrounds taken down: ${why(error)}`, { to: 'debug' }))
     return next(e)
   })
 
@@ -311,9 +340,18 @@ export const register: Register = on => {
       }
     }
 
-    const theme = themeNamed(name)
+    // Our own names first: a code always has a digit in it, and no name does.
+    let theme: Pick | undefined = themeNamed(name)
     if (theme === undefined) {
-      return { text: `No theme named "${name}". Themes: ${THEMES.map(t => t.id).join(', ')} (koi works for still-pond).` }
+      const code = codeIn(name)
+      if (code === undefined) {
+        return { text: `No theme named "${name}". Themes: ${THEMES.map(t => t.id).join(', ')} (koi works for still-pond). Codes are six letters and digits, from backdrop.dev/board.` }
+      }
+      try {
+        theme = await background($, code)
+      } catch (error) {
+        return { text: why(error) }
+      }
     }
 
     try {
@@ -335,13 +373,15 @@ export const register: Register = on => {
     }
   })
 
-  on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
+  on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
     // Only the desktop app has room behind the chat, and only our own scenes are drawn here.
     if (e.surface !== 'desktop' || e.props.plugin !== PLUGIN) return next(e)
     const props = e.props as { scene?: unknown; id?: unknown }
-    const theme = themeOf(typeof props.scene === 'string' ? props.scene : props.id)
+    const theme = await pickOf($, typeof props.scene === 'string' ? props.scene : props.id)
     if (theme === undefined) return next(e)
     const { Svg } = $.ui.resolve(e)
+    // Checked by codes.ts when it was read, whether from the network or the store.
+    if ('code' in theme) return <Svg source={theme.scene} alt={`${theme.title}, a background from Backdrop Studio`} />
     const alt = `${theme.title}: ${theme.blurb}, in dither`
     // One branch per theme, each drawing its scene by the name it was imported under, so the scan can tie every
     // <Svg> to the scene literal it checked.
