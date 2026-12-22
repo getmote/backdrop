@@ -37,7 +37,9 @@ Installing changes nothing until you pick a theme.
 
 - `/backdrop <name>` applies a theme to this project. Later sessions of the project start with it.
 - `/backdrop <name> session` applies it to this session only.
-- `/backdrop list`, or `/backdrop` alone, names the themes and which one is on.
+- `/backdrop <code>` applies a background someone made in Backdrop Studio and shared, by its six-character code, like
+  `/backdrop 7KQ2X4`. Its backdrop.dev link works too. Find codes at https://backdrop.dev/board.
+- `/backdrop list`, or `/backdrop` alone, names the themes, the codes you have used and which one is on.
 - `/backdrop off` clears the project's theme. `/backdrop off session` clears it for this session only.
 
 Names ignore case.
@@ -52,9 +54,23 @@ turned on in your system settings, the scenes hold still.
 
 ## What it sends
 
-Nothing. The plugin makes no network requests and sends nothing off your machine. Every call it makes goes to Claude
-Code on your own computer, and each is listed under [Calls it makes](#calls-it-makes). Each scene is an SVG that moves
-by its own CSS: it runs no scripts and loads nothing.
+Nothing, unless you use a code. The built-in themes come with the plugin and work offline.
+
+When you run `/backdrop <code>`, the plugin downloads that one background from `https://api.backdrop.dev/v1/scenes/`.
+The request holds the code and nothing about you: no account, no cookie, no project name, no session id. Like any web
+request, it shows our host, Cloudflare, your IP address. The background is then kept on your computer, so using it
+again asks nobody.
+
+While you keep a downloaded background, the plugin also asks that address, at most once a day when a session starts,
+for the list of codes that were taken down, and drops any you hold. It asks for the whole list, so the request does not
+say which codes you have.
+
+A downloaded background is a picture, not code. It must pass the same check as every theme in this marketplace (no
+scripts, no handlers, nothing loaded from outside) when it arrives and again before it is drawn in a new session. If
+your organization blocks web requests from plugins, codes say so and the built-in themes keep working.
+
+Every other call goes to Claude Code on your own computer, and each is listed under
+[Calls it makes](#calls-it-makes). Each scene is an SVG that moves by its own CSS: it runs no scripts and loads nothing.
 
 The session id never leaves your machine. The plugin
 reads it with `$.session.id` only to name an entry in its own local store, `session:` followed by the id, and that
@@ -73,11 +89,15 @@ To remember your choice, it uses its own plugin store on your machine:
 - for a session where you add `session` to the command: the theme's name, or that the session has none, under the
   session's id. Up to 200 sessions, the oldest deleted first.
 
+- for a code you used: the background itself with its title, its maker's GitHub name and its glass settings. About 3 MB
+  at most, the oldest dropped first and those your projects use last. With it, the day of the last check for codes
+  taken down.
+
 `/backdrop off` deletes the project's entry and the current session's.
 
 ## Hooks
 
-Its hooks module, `hooks/register.tsx`, answers three events and nothing else:
+Its hooks module, `hooks/register.tsx` (with `hooks/codes.ts` for codes), answers three events and nothing else:
 
 - `session.start`: when a session starts, registers the `/backdrop` command and, if this project or session has a
   saved theme, sets that backdrop. It then hands the start on unchanged: it never alters or stops a session.
@@ -98,6 +118,8 @@ Its hooks module, `hooks/register.tsx`, answers three events and nothing else:
 | `$.session.root` | The session's project folder, used only to make the project's fingerprint. |
 | `$.session.id` | The session's id, which a session-only choice is kept under. |
 | `$.store.get`, `set`, `delete`, `keys` | The plugin's own local store, described above. |
+| `$.http.fetch` | Downloads a background by its code, or the list of codes taken down. Only from `https://api.backdrop.dev/v1/scenes/`. |
+| `$.clock.now`, `$.clock.sleep` | The day, so the check runs at most once a day; and an 8 second limit on a download. |
 | `$.ui.log` | Writes to Claude Code's debug log if the command can't be registered or a theme can't be set at start. |
 
 No other plugin is involved, and it calls none.

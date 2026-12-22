@@ -25,8 +25,11 @@ to 200. It reads the session's project folder (only to make the fingerprint) and
 files, no conversation content, no environment, no credentials.
 
 **Does it send data to services other than its declared connectors?**
-No. It declares no connectors and makes no network requests. `claude plugin validate` lists no `$.http`, `$.fs`,
-`$.process` or `$.env` calls.
+Only when the user runs `/backdrop <code>`: the plugin downloads that background from
+`https://api.backdrop.dev/v1/scenes/` (BasaltLabs, on Cloudflare). The request holds the code and no account, cookie,
+project or session. While a downloaded background is kept, it also asks that address at most once a day for the list of
+codes taken down. The built-in themes make no request. A download is a picture (SVG), checked for scripts, handlers and
+outside links before it is kept or drawn. `claude plugin validate` lists `$.http` and no `$.fs`, `$.process` or `$.env`.
 
 **How long does it keep data?**
 A project's entry stays until the user runs `/backdrop off` in that project, which also deletes the current

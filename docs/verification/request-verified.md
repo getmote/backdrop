@@ -55,8 +55,9 @@ Steps for the director:
 > (DNS on Cloudflare, mail at admin@backdrop.dev) and the GitHub organization getmote, which hosts the source
 > at github.com/getmote/backdrop under the MIT licence, in `plugins/backdrops`.
 >
-> The plugin makes no network requests, reads no files and asks for no credentials. It keeps the chosen theme in its
-> own local plugin store, under a fingerprint of the project's folder path and under session ids. Its README lists
+> The built-in themes make no network requests. If the user enters a short code, the plugin downloads that one background
+> from api.backdrop.dev, a picture it checks before use; the request carries no account, project or session. The plugin
+> reads no files and asks for no credentials. It keeps the chosen theme in its own local plugin store, under a fingerprint of the project's folder path and under session ids. Its README lists
 > every engine call it makes and what each does.
 >
 > Validate refuses the plugin because mods and code files are accepted only from Verified organizations. We are
