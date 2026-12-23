@@ -41,17 +41,17 @@ test('a template-style theme with one plain scene passes', () => {
 });
 
 test('the scene literal itself is checked as an SVG', () => {
-  has(scanTheme(theme(sceneFile(svg('<image href="https://x.dev/a.png"/>')))), 'hooks/scene.ts:1 scene: <image href> must be a picture held in the scene');
+  has(scanTheme(theme(sceneFile(svg('<image href="https://x.dev/a.png"/>')))), 'hooks/scene.ts:1 scene: <image href>="https://x.dev/a.png" points outside the scene');
   has(scanTheme(theme(sceneFile(svg('<script>x</script>')))), 'scene: uses <script>');
   has(scanTheme(theme(sceneFile(svg('<rect style="fill:url(https://x.dev/a)"/>')))), 'scene: <rect style> has url(https://x.dev/a)');
 });
 
 test('JS escapes in the scene are undone before the check', () => {
-  has(scanTheme(theme(sceneFile(svg('<image href="\\x68ttps://x.dev/a.png"/>')))), 'must be a picture held in the scene');
-  has(scanTheme(theme(sceneFile(svg('<image href="\\u0068ttps://x.dev/a.png"/>')))), 'must be a picture held in the scene');
-  has(scanTheme(theme(sceneFile(svg('<image href="\\u{68}ttps://x.dev/a.png"/>')))), 'must be a picture held in the scene');
+  has(scanTheme(theme(sceneFile(svg('<image href="\\x68ttps://x.dev/a.png"/>')))), 'points outside the scene');
+  has(scanTheme(theme(sceneFile(svg('<image href="\\u0068ttps://x.dev/a.png"/>')))), 'points outside the scene');
+  has(scanTheme(theme(sceneFile(svg('<image href="\\u{68}ttps://x.dev/a.png"/>')))), 'points outside the scene');
   has(scanTheme(theme(sceneFile(svg('<scr\\ipt>x</scr\\ipt>')))), 'uses <script>');
-  has(scanTheme(theme(sceneFile(svg('<image hr\\\nef="https://x.dev/a.png"/>')))), 'must be a picture held in the scene');
+  has(scanTheme(theme(sceneFile(svg('<image hr\\\nef="https://x.dev/a.png"/>')))), 'points outside the scene');
   has(scanTheme(theme(sceneFile(svg('<rect fill="u\\u0072l(#a) url(\\x2f/x.dev)"/>')))), 'points outside the scene');
   has(scanTheme(theme(`export const SCENE = '\\x3csvg xmlns="http://www.w3.org/2000/svg"><script>x</script></svg>'\n`)), 'uses <script>');
   has(scanTheme(theme(sceneFile(svg('<desc>\\1</desc>')))), `has an octal escape in the scene; ${SCENE_RULE}`);
@@ -180,7 +180,7 @@ test('markup written as JSX is a finding, generics and plain JSX are not', () =>
 
 test('svg files in the repo are checked too', () => {
   const files = [...theme(sceneFile(svg())), { path: 'art/icon.svg', text: svg('<image href="https://x.dev/a.png"/>') }];
-  has(scanTheme(files), 'art/icon.svg: <image href> must be a picture held in the scene');
+  has(scanTheme(files), 'art/icon.svg: <image href>="https://x.dev/a.png" points outside the scene');
   assert.deepEqual(scanTheme([...theme(sceneFile(svg())), { path: 'art/icon.svg', text: svg() }]), []);
 });
 

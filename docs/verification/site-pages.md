@@ -81,7 +81,7 @@ What we keep about you:
 - **Sessions.** One cookie for each browser you sign in on. We store only a keyed hash of it, with when it was made,
   last used and ends. Sessions renew once a day while you use the site and end 30 days after the last renewal.
 - **Posts.** For each background you post: its recipe (the layers, their settings, the colours and the glass), the
-  title, tags, whether it's finished or unlisted, its short code, the scene made from it, when you posted and last changed it, and its earlier recipes. Anyone can see a post, under your GitHub name, until you delete it. An unlisted post stays off the board and your profile, but anyone with its link or code can see it. When you delete a post, its code stops working for anyone new; people who already used it keep the copy on their computer.
+  title, tags, whether it's finished or unlisted, its short code, the scene made from it, when you posted and last changed it, and its earlier recipes. Anyone can see a post, under your GitHub name, until you delete it. An unlisted post stays out of the Gallery and off your profile, but anyone with its link or code can see it. When you delete a post, its code stops working for anyone new; people who already used it keep the copy on their computer.
 - **Reports.** When you report a post: which post, your account, the reason you pick, an optional note and when.
 - **Daily counts.** How many posts, edits and reports you made each day, to limit spam. Deleted after two days.
 
@@ -100,7 +100,7 @@ Vercel hosts the site and keeps standard request logs (IP address, browser, the 
 sign-in service at api.backdrop.dev and the database behind it; its request logs are turned off. The typefaces come
 from backdrop.dev itself. Community theme previews and GitHub photos load from GitHub, which sees your IP address
 then. Links to GitHub take you to GitHub, under its own privacy policy. Before you post, Cloudflare Turnstile checks
-that a person is posting; Cloudflare sees your visit to the Post panel then. The board, posts and profiles load from
+that a person is posting; Cloudflare sees your visit to the Post panel then. The Gallery's posts and profiles load from
 api.backdrop.dev.
 
 **Mote**
@@ -213,9 +213,9 @@ Names and codes ignore case.
 
 **Make your own**
 
-Make a background in Studio, sign in with GitHub and press Post. A finished post goes on the board and gets a short
-code, like `/backdrop 7KQ2X4`, that works for anyone with the plugin. Choose Unlisted to get a code without showing
-it on the board or your profile.
+Make a background in Studio, sign in with GitHub and press Post. A finished post goes in the Gallery and gets a short
+code, like `/backdrop 7KQ2X4`, that works for anyone with the plugin. Choose Unlisted to get a code without
+showing it in the Gallery or on your profile.
 
 The code works within seconds of posting. Other people see it on your post after a quick check, usually within a
 couple of hours. If you change the picture later, the post gets a new code and the old one keeps working.

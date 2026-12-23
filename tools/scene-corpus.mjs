@@ -11,7 +11,6 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { checkSvg, ELEMENTS } from '../scripts/svg.mjs';
 import { unliteral } from '../scripts/template.mjs';
-import { png } from '../scripts/testkit.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TEMPLATE_REPO = process.env.BACKDROP_TEMPLATE ?? join(ROOT, '..', 'backdrop-theme-template');
@@ -22,14 +21,6 @@ export const ORIGIN = 'http://scene.test';
 const NS = 'xmlns="http://www.w3.org/2000/svg"';
 const XL = 'xmlns:xlink="http://www.w3.org/1999/xlink"';
 const svg = (body, attrs = '') => `<svg ${NS} ${XL} viewBox="0 0 160 100"${attrs ? ` ${attrs}` : ''}>${body}</svg>`;
-
-// Tiny pictures held in the scene, one per allowed type.
-const PICS = {
-  png: png(2, 2),
-  gif: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
-  webp: 'data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA',
-  jpeg: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=',
-};
 
 // Presentation attributes with benign values, every paint server and resource named by url(#id).
 const PAINT = 'fill="url(#lg)" fill-opacity="0.8" fill-rule="evenodd" stroke="url(#rg)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="bevel" stroke-dasharray="2 1" stroke-dashoffset="1" stroke-miterlimit="4" stroke-opacity="0.5" opacity="0.9" visibility="visible" display="inline" color="#ABC" transform="translate(1 2) rotate(3) scale(1.01) skewX(1)" transform-origin="center" transform-box="fill-box" vector-effect="non-scaling-stroke" shape-rendering="crispEdges" paint-order="stroke" pathLength="100" marker-start="url(#mk)" marker-mid="url(#mk)" marker-end="url(#mk)" mix-blend-mode="screen" isolation="isolate" pointer-events="none" clip-rule="nonzero" image-rendering="pixelated" color-interpolation="sRGB" class="a b" id';
@@ -85,17 +76,10 @@ const FILTERS = `<defs>
 <feConvolveMatrix order="3" kernelMatrix="0 1 0 1 -4 1 0 1 0" divisor="1" bias="0" targetX="1" targetY="1" edgeMode="none" preserveAlpha="true"/>
 <feDisplacementMap in="SourceGraphic" in2="t" scale="4" xChannelSelector="R" yChannelSelector="G"/>
 <feDropShadow dx="1" dy="1" stdDeviation="1" flood-color="#000" flood-opacity="0.5"/>
-<feTile/>
 </filter>
 <filter id="f1"><feFlood flood-color="#D4FF3A" flood-opacity="0.3" result="fl"/><feMerge><feMergeNode in="fl"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-<filter id="f2"><feDiffuseLighting surfaceScale="2" diffuseConstant="1" kernelUnitLength="1" lighting-color="#fff"><feDistantLight azimuth="45" elevation="30"/></feDiffuseLighting></filter>
-<filter id="f3"><feSpecularLighting surfaceScale="2" specularConstant="1" specularExponent="20" lighting-color="#fff"><fePointLight x="10" y="10" z="20"/></feSpecularLighting></filter>
-<filter id="f4"><feSpecularLighting specularExponent="10"><feSpotLight x="0" y="0" z="30" pointsAtX="80" pointsAtY="50" pointsAtZ="0" specularExponent="2" limitingConeAngle="30"/></feSpecularLighting></filter>
-<filter id="f5"><feImage href="#dot" preserveAspectRatio="xMidYMid" result="im"/><feImage xlink:href="#sym"/><feTile in="im"/></filter>
 </defs>
-<rect width="40" height="40" filter="url(#f1)"/><rect x="40" width="40" height="40" filter="url(#f2)"/><rect x="80" width="40" height="40" filter="url(#f3)"/><rect x="120" width="40" height="40" filter="url(#f4)"/><rect y="40" width="40" height="40" filter="url(#f5)"/>`;
-
-const IMAGES = Object.entries(PICS).map(([k, v], i) => `<image x="${i * 20}" y="60" width="16" height="16" preserveAspectRatio="none" image-rendering="pixelated" ${i % 2 ? 'xlink:href' : 'href'}="${v}" id="img-${k}"/>`).join('');
+<rect width="40" height="40" filter="url(#f1)"/>`;
 
 const SMIL = `<rect id="mover" width="10" height="10" fill="#D4FF3A">
 <animate attributeName="x" attributeType="XML" from="0" to="150" dur="4s" begin="0s;mover.click" end="indefinite" repeatCount="indefinite" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1" additive="sum" accumulate="none" restart="always" min="0s" max="10s"/>
@@ -138,17 +122,16 @@ export function variants() {
   add('shapes', svg(DEFS + FILTERS + SHAPES));
   add('text', svg(DEFS + TEXT));
   add('filters', svg(DEFS + FILTERS));
-  add('images', svg(IMAGES));
   add('smil', svg(DEFS + FILTERS + SMIL));
   add('style', svg(DEFS + FILTERS + STYLE + '<rect class="a" width="50" height="50"/><g class="b"><rect class="c d" width="10" height="10"/></g>'));
   add('metadata', svg(META + '<rect width="1" height="1"/>'));
-  add('self-references', svg(DEFS + FILTERS + SELF_REFS + '<image href="#dot" width="10" height="10"/><use href="#dot"/>'));
+  add('self-references', svg(DEFS + FILTERS + SELF_REFS + '<use href="#dot"/>'));
   add('xml-declaration', `<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n${svg('<rect width="1" height="1"/>')}`);
   add('bom', `${String.fromCharCode(0xFEFF)}${svg('<rect width="1" height="1"/>')}`);
   add('comments-and-whitespace', `\n<!-- a quiet sea -->\n${svg('\n  <!-- layer one -->\n  <g >\n    <rect\n      width = "1"\n      height=\'1\'\n    />\n  </g >\n', 'width="160"')}\n<!-- end -->\n`);
   add('character-references', svg('<rect width="&#49;&#x30;" height="10" fill="&#35;D4FF3A" style="fill:&#x23;050505"/><text>&#x1F30A; &#8594; &#xE9;</text>'));
   add('open-close-forms', svg('<g></g><defs></defs><rect width="1" height="1"></rect><circle r="1" ></circle><style></style>'));
-  add('kitchen-sink', `<?xml version="1.0"?>\n${svg(META + STYLE + DEFS + FILTERS + SHAPES + TEXT + IMAGES + SMIL, 'width="100%" height="100%" preserveAspectRatio="xMidYMid slice"')}`);
+  add('kitchen-sink', `<?xml version="1.0"?>\n${svg(META + STYLE + DEFS + FILTERS + SHAPES + TEXT + SMIL, 'width="100%" height="100%" preserveAspectRatio="xMidYMid slice"')}`);
   return v;
 }
 

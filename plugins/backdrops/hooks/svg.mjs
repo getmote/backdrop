@@ -2,7 +2,10 @@
 // nothing else: no script, no handlers, no HTML, and nothing loaded from outside the string, since a request from
 // the scene tells whoever runs the server the user's address and when they work. This reads the SVG with a small,
 // strict tokenizer and checks it against an allowlist. It never rewrites a scene: a finding means the creator
-// changes it. It is strict about form too (quoted attributes, closed tags, no raw < in values or styles), so an XML
+// changes it. Claude Desktop runs a check of its own and leaves out the whole scene, without a word, when one thing is
+// off its list: no pictures (<image>, data: addresses), no feTile, feImage or lighting filters, only some CSS functions
+// and at-rules, and limits on nesting, filters and links. Everything it refuses is a finding here (read from Claude
+// Desktop 19.39161, December 2026). It is strict about form too (quoted attributes, closed tags, no raw < in values or styles), so an XML
 // parser and an HTML parser cannot read the same scene two ways.
 
 /** Claude Desktop's limit for <Svg source>, in characters (MAX_SCENE in the site's src/themeExport/build.ts). */
@@ -18,13 +21,13 @@ export const ELEMENTS = new Set([
   'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon',
   'text', 'tspan', 'textPath',
   'linearGradient', 'radialGradient', 'stop', 'pattern', 'marker', 'clipPath', 'mask',
-  'filter', 'feBlend', 'feColorMatrix', 'feComponentTransfer', 'feComposite', 'feConvolveMatrix', 'feDiffuseLighting',
-  'feDisplacementMap', 'feDistantLight', 'feDropShadow', 'feFlood', 'feFuncA', 'feFuncB', 'feFuncG', 'feFuncR',
-  'feGaussianBlur', 'feImage', 'feMerge', 'feMergeNode', 'feMorphology', 'feOffset', 'fePointLight',
-  'feSpecularLighting', 'feSpotLight', 'feTile', 'feTurbulence',
-  'image',
+  'filter', 'feBlend', 'feColorMatrix', 'feComponentTransfer', 'feComposite', 'feConvolveMatrix', 'feDisplacementMap',
+  'feDropShadow', 'feFlood', 'feFuncA', 'feFuncB', 'feFuncG', 'feFuncR', 'feGaussianBlur', 'feMerge', 'feMergeNode',
+  'feMorphology', 'feOffset', 'feTurbulence',
   'animate', 'animateTransform', 'animateMotion', 'set', 'mpath',
 ]);
+// SVG drawing elements Claude Desktop does not draw: one of them and it leaves out the whole scene.
+const UNDRAWN = new Set(['image', 'feImage', 'feTile', 'feDiffuseLighting', 'feSpecularLighting', 'feDistantLight', 'fePointLight', 'feSpotLight', 'view', 'switch']);
 const SMIL = new Set(['animate', 'animateTransform', 'animateMotion', 'set']);
 // HTML integration points: inside them an HTML parser reads tags as HTML, where XML reads them as SVG.
 const TEXT_ONLY = new Set(['title', 'desc', 'metadata']);
@@ -36,10 +39,19 @@ const WHY = {
   audio: 'loads sound', video: 'loads video',
 };
 // Prefixed attributes a scene may use. xml:base is left out on purpose: it turns #id into an outside address.
-const PREFIXED = new Set(['xlink:href', 'xlink:title', 'xml:space', 'xml:lang']);
+const PREFIXED = new Set(['xlink:href', 'xml:space', 'xml:lang']);
 const NAMED = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
 const ID_REF = /^#[A-Za-z_][\w.-]*$/;
-const DATA_PICTURE = /^data:image\/(?:png|jpeg|gif|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+// The CSS functions and at-rules Claude Desktop draws.
+const FUNCTIONS = new Set(('url alpha color color-mix contrast-color hsl hsla hwb lab lch light-dark oklab oklch rgb rgba '
+  + 'abs acos asin atan atan2 calc clamp cos exp fit-content hypot log max min minmax mod pow rem repeat round sign sin sqrt tan '
+  + 'env if var media selector style supports circle ellipse inset path polygon ray rect shape xywh '
+  + 'conic-gradient linear-gradient radial-gradient repeating-conic-gradient repeating-linear-gradient repeating-radial-gradient '
+  + 'matrix matrix3d perspective rotate rotate3d rotatex rotatey rotatez scale scale3d scalex scaley scalez skew skewx skewy '
+  + 'translate translate3d translatex translatey translatez cubic-bezier linear steps '
+  + 'blur brightness contrast drop-shadow grayscale hue-rotate invert opacity saturate sepia '
+  + 'counter counters dir has is lang not nth-child nth-last-child nth-last-of-type nth-of-type where').split(' '));
+const AT_RULES = new Set(['keyframes', '-webkit-keyframes', 'charset', 'container', 'counter-style', 'layer', 'media', 'page', 'property', 'scope', 'starting-style', 'supports', 'view-transition']);
 const BAD_CHAR = /[\x00-\x08\x0B\x0C\x0E-\x1F￾￿]/;
 
 const short = (s, n = 60) => {
@@ -108,6 +120,14 @@ function cssView(view, where, add, { addresses }) {
     }
   }
   for (const [re, what] of CSS_BANNED) if (re.test(t)) add(`${where} uses ${what}, which a scene may not use`);
+  for (const m of t.matchAll(/([^\s()[\]{}<>;:,.'"`=+*/!@#$%^&|~?]*)\(/g)) {
+    if (m[1] && !FUNCTIONS.has(m[1]) && !CSS_BANNED.some(([re]) => re.test(`${m[1]}(`))) add(`${where} uses ${short(m[1], 30)}(), which Claude Desktop does not draw`);
+  }
+  for (const m of t.matchAll(/@([^\s{};("'/]*)/g)) {
+    if (!AT_RULES.has(m[1]) && !['import', 'font-face', 'namespace'].includes(m[1])) add(`${where} uses @${short(m[1], 30)}, which Claude Desktop does not draw`);
+  }
+  if (/prefers-color-scheme/.test(t.replace(/\(\s*prefers-color-scheme(?:\s*:\s*(?:dark|light))?\s*\)/g, ''))) add(`${where} asks for prefers-color-scheme in a way Claude Desktop does not draw; write (prefers-color-scheme:dark) or (prefers-color-scheme:light)`);
+  if (t.replace(/[\s\x00-\x1F]+/g, '').includes('data:')) add(`${where} holds a data: address; Claude Desktop leaves out a whole scene that has one`);
   if (t.replace(/[\s\x00-\x1F]+/g, '').includes('javascript:')) add(`${where} has a javascript: address, which a scene may not use`);
   if (addresses && t.includes('://')) add(`${where} names an outside address (://), which a scene may not use`);
 }
@@ -117,6 +137,7 @@ function cssView(view, where, add, { addresses }) {
  * comments taken out, both after CSS escapes are decoded, so neither a comment nor an escape hides a url().
  */
 export function checkCss(css, where, add) {
+  if (css.includes('\\')) add(`${where} has a backslash, which Claude Desktop does not draw`);
   cssView(decodeCss(css), where, add, { addresses: false });
   cssView(decodeCss(css.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, '')), where, add, { addresses: true });
 }
@@ -146,26 +167,42 @@ function checkAttrs(el, attrs, add) {
     if (prefix && !PREFIXED.has(lname)) add(`${where} is a prefixed attribute; a scene uses plain SVG attributes, xlink:href and xml:space`);
     if (local.startsWith('on')) add(`${where} is an event handler, which a scene may not use`);
     if (local === 'href' || local === 'src' || local === 'srcset') {
-      const ok = ID_REF.test(val) || (el === 'image' && DATA_PICTURE.test(val));
-      if (!ok && el === 'image') add(`${where} must be a picture held in the scene (data:image/png, jpeg, gif or webp, in base64), not ${short(val, 40)}`);
-      else if (!ok) add(`${where}="${short(val, 40)}" points outside the scene; it may only name an element in it, like #glow`);
+      if (local !== 'href' || !ID_REF.test(val)) add(`${where}="${short(val, 40)}" points outside the scene; it may only name an element in it, like #glow`);
       continue;
     }
     if (SMIL.has(el)) {
       if (local === 'attributename') {
         const target = val.trim().toLowerCase();
         const tlocal = target.includes(':') ? target.slice(target.indexOf(':') + 1) : target;
-        if (tlocal === 'href' || tlocal === 'src' || tlocal === 'base' || tlocal.startsWith('on')) {
+        if (tlocal === 'href' || tlocal === 'style' || tlocal === 'src' || tlocal === 'base' || tlocal.startsWith('on')) {
           add(`<${el}> animates ${short(val, 30)}, which a scene may not change`);
         }
-      }
-      if (['values', 'from', 'to', 'by'].includes(local)) {
-        const flat = val.replace(/[\s\x00-\x1F]+/g, '').toLowerCase();
-        if (flat.includes('data:')) add(`${where} holds a data: address, which an animation may not set`);
       }
     }
     checkCss(val, where, add);
   }
+}
+
+const count = (s, re) => (s.match(re) ?? []).length;
+/** Claude Desktop's limits. Counted on the whole text, words in comments included, as it counts them. */
+function checkLimits(text, depth, add) {
+  let brackets = 0, open = 0;
+  // A bracket a quote or a reference hides still counts as open: more than Claude counts, never less.
+  for (const m of text.matchAll(/[([{]|[)\]}]|&#0*(?:40|91|123);?|&#x0*(?:28|5b|7b);?|&l(?:par|sqb|brack|cub|brace);/gi)) {
+    if (/^[)\]}]/.test(m[0])) open = Math.max(0, open - 1);
+    else brackets = Math.max(brackets, ++open);
+  }
+  const paints = count(text, /[<:](?:pattern|mask|clipPath|marker)\b/gi);
+  const links = Math.min(count(text, /\bid\s*=/gi), count(text, /[<:](?:use|feImage)\b/gi) + paints);
+  const names = new Set(text.match(/--[^ \t\n\r\f:,()]*/g)).size + count(text, /\\|&#|attr\(/gi);
+  for (const [what, is, most] of [
+    ['elements nested in one another', depth, 128],
+    ['brackets nested in one another', brackets, 128],
+    ['patterns, masks, clips and markers', paints, 256],
+    ['links (uses, patterns, masks, clips, markers) times the deepest nesting', links * depth, 4096],
+    ['CSS variables and references times the deepest brackets', names * brackets, 2048],
+    ['filter primitives', count(text, /[<:]fe/gi), 512],
+  ]) if (is > most) add(`has ${is} ${what}; Claude Desktop draws at most ${most}`);
 }
 
 /** Findings for one SVG scene (plain text, after any JS escapes are undone). Empty when it only draws. */
@@ -181,7 +218,7 @@ export function checkSvg(text) {
   decl.lastIndex = i;
   if (decl.test(text)) i = decl.lastIndex;
   const stack = [];
-  let rooted = false, closed = false, style = null;
+  let rooted = false, closed = false, style = null, depth = 0;
   const top = () => stack[stack.length - 1];
   const textRun = (chunk) => {
     if (chunk.includes(']]>')) add('has ]]> outside a CDATA section');
@@ -250,7 +287,7 @@ export function checkSvg(text) {
     if (TEXT_ONLY.has(top())) add(`has markup (<${short(el, 30)}>) inside <${top()}>, which holds text only`);
     if (closed) add('has markup after the root <svg> closes');
     if (!rooted) { rooted = true; if (el !== 'svg') add(`starts with <${short(el, 30)}>; a scene is one <svg>`); }
-    if (!ELEMENTS.has(el)) add(`uses <${short(el, 30)}>${WHY[el] ? `, which ${WHY[el]}` : ''}; a scene may only use SVG drawing elements`);
+    if (!ELEMENTS.has(el)) add(`uses <${short(el, 30)}>${UNDRAWN.has(el) ? ', and Claude Desktop leaves out a whole scene that does' : WHY[el] ? `, which ${WHY[el]}` : ''}; a scene may only use SVG drawing elements`);
     let j = NAME.lastIndex;
     const attrs = [], seen = new Set();
     let selfClose = false;
@@ -272,6 +309,7 @@ export function checkSvg(text) {
       if (type && type[1].trim().toLowerCase() !== 'text/css') add('<style> must be CSS (type="text/css" or no type)');
     }
     checkAttrs(el, attrs, add);
+    depth = Math.max(depth, stack.length + 1);
     if (!selfClose) {
       stack.push(el);
       if (el === 'style') style = '';
@@ -279,6 +317,7 @@ export function checkSvg(text) {
     i = j;
   }
   if (style !== null) checkCss(style, '<style>', add); // a <style> left open at the end is still read
+  checkLimits(text, depth, add);
   if (!rooted) add('has no <svg> root');
   else if (stack.length) add(`<${stack[stack.length - 1]}> does not close`);
   return [...out];
