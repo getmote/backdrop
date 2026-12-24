@@ -1,7 +1,7 @@
 {
   "name": "backdrops",
-  "displayName": "Backdrops",
-  "version": "1.0.4",
+  "displayName": "Backdrop",
+  "version": "1.0.5",
   "description": "An open gallery of animated backgrounds for Claude Desktop. Pick one, paste its command, and it moves behind your chat in the Code tab. Or make your own for free and share it.",
   "author": { "name": "BasaltLabs", "email": "admin@backdrop.dev", "url": "https://backdrop.dev" },
   "homepage": "https://backdrop.dev",

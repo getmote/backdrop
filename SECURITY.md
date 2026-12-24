@@ -2,7 +2,7 @@
 
 Report security problems privately to admin@backdrop.dev. Please don't open a public issue for them.
 
-This covers the Backdrops plugin in `plugins/backdrops`, the marketplace files in this repo and the checks that run on
+This covers the Backdrop plugin in `plugins/backdrops`, the marketplace files in this repo and the checks that run on
 pull requests. If the problem is in a community theme, write to us too: we can pull its entry from the marketplace
 while its maker fixes it in their own repo.
 

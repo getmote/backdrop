@@ -15,7 +15,7 @@ slow, quiet picture there instead: two koi turning under lily pads, or a red fox
 leaves come down. It moves just enough to notice when you look up from the work.
 
 We are BasaltLabs, a small studio, and we draw our scenes in house. Fall Fox, below, is laid down cell by cell in
-ordered dither on a 4 pixel grid and steps along on a 12 frame a second clock. Each scene in the Backdrops plugin is
+ordered dither on a 4 pixel grid and steps along on a 12 frame a second clock. Each scene in the Backdrop plugin is
 a single SVG that moves by its own CSS. It runs no scripts and reads nothing from your machine.
 
 <p align="center">
@@ -150,7 +150,7 @@ install it.
 - `themes/<login>/<theme-id>.json`: a pointer to a theme in its maker's own repo, pinned to one commit.
 - `motes/<login>/<name>.mote`: a Mote. See [the format](spec/mote-format.md).
 - `makers/<login>.json`: optional, a line about you and your site.
-- `plugins/backdrops/`: our own themes, the Backdrops plugin. Maintainers only.
+- `plugins/backdrops/`: our own themes, the Backdrop plugin. Maintainers only.
 - `index.json` and `.claude-plugin/marketplace.json`: written by a bot after each merge. Leave them alone.
 
 A pull request may only change files under its author's login.
@@ -173,7 +173,7 @@ runs this repo's own tests, on Node 22.18 or later. The pictures in this README 
 
 ## Licence
 
-This repo is MIT licensed: [LICENSE](LICENSE). So are the Backdrops plugin and its scenes:
+This repo is MIT licensed: [LICENSE](LICENSE). So are the Backdrop plugin and its scenes:
 [plugins/backdrops/LICENSE](plugins/backdrops/LICENSE). Each community theme lives in its maker's repo, under the
 licence it gives there.
 
