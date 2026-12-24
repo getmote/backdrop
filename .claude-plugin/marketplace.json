@@ -10,15 +10,6 @@
       "displayName": "Backdrops",
       "source": "./plugins/backdrops",
       "description": "Backdrop themes by BasaltLabs: Still Pond, Coastal, Pine Hollow, Dusk Crescent, Fall Fox, Blossom Dawn and Firefly Meadow. /backdrop list"
-    },
-    {
-      "name": "deep-signal",
-      "source": {
-        "source": "url",
-        "url": "https://github.com/Basaltlabs-app/backdrop-deep-signal.git",
-        "sha": "50a6d27816b956400b4530f3f64319ea8f436d11"
-      },
-      "description": "Deep Signal by Basaltlabs-app"
     }
   ],
   "renames": {
