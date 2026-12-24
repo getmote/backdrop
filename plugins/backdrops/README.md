@@ -1,20 +1,30 @@
 # Backdrops
 
-Backdrops replaces the plain background of Claude Desktop with an animated one. Pick a background, like koi swimming in a pond or a fox asleep in the woods, and it moves slowly behind your chat while you work. Your text sits on frosted glass, so it stays easy to read.
+Backdrops puts an animated background behind your chat in Claude Desktop. Choose one from an open gallery that anyone can add to, or make your own in Backdrop Studio and share it. Both are free.
 
-It comes with seven backgrounds and works in the Code tab of Claude Desktop. You can also use backgrounds other people have made, or make your own for free at https://backdrop.dev.
+It works in the Code tab of Claude Desktop. Your text sits on frosted glass, so it stays easy to read.
 
 ![The Still Pond background: two koi circling under lily pads.](previews/still-pond.png)
 
-## How to use it
+## Use a background
 
-1. Open the Code tab in Claude Desktop and start a session.
-2. Type `/backdrop still-pond`, or any other name from the list below.
+1. Find one you like at https://backdrop.dev/gallery and copy its command. It looks like `/backdrop 7KQ2X4`.
+2. Paste it into a session in the Code tab of Claude Desktop.
 3. Send a message. The background appears.
 
 Claude remembers your choice for the folder you are working in. To go back to the plain background, type `/backdrop off`.
 
-## The seven backgrounds
+## Make your own
+
+Open https://backdrop.dev/studio in your browser. Stack animals, places, weather and light, change the colours, and watch it move as you go. You can also start from someone else's background and change it. When you post it, it gets its own command that anyone can use.
+
+## Every background is checked
+
+The gallery takes no file uploads and no code. A background is made in Studio, and our server turns it into a picture. The plugin checks that picture again before it is shown: no scripts, and nothing loaded from anywhere else.
+
+## Built in
+
+A few backgrounds by BasaltLabs come with the plugin, so you can start without visiting the gallery. They work offline.
 
 <!-- themes -->
 | Background | What it shows | What to type | Other names that work |
@@ -30,23 +40,13 @@ Claude remembers your choice for the folder you are working in. To go back to th
 
 ![The Fall Fox background: a red fox asleep in the woods, leaves drifting down.](previews/fall-fox.png)
 
-## More backgrounds
-
-Browse what other people have made at https://backdrop.dev/gallery. Each one shows a command with a six-character code. Copy it and paste it into Claude, for example:
-
-```
-/backdrop 7KQ2X4
-```
-
-To make your own, open https://backdrop.dev/studio in your browser. It is free. Post what you make to get a code for it.
-
 ## All the commands
 
 | Type this | What it does |
 | --- | --- |
-| `/backdrop <name>` | Sets that background for the folder you are working in. |
-| `/backdrop <code>` | Sets a background from the gallery. |
-| `/backdrop <name> session` | Sets it for this session only. This works with a code too. |
+| `/backdrop <code>` | Sets a background from the gallery, for the folder you are working in. |
+| `/backdrop <name>` | Sets a built-in background, for the folder you are working in. |
+| `/backdrop <code> session` | Sets it for this session only. This works with a name too. |
 | `/backdrop list` | Lists the backgrounds and shows which one is on. |
 | `/backdrop off` | Goes back to the plain background. |
 | `/backdrop off session` | Goes back to the plain background for this session only. |
@@ -68,7 +68,7 @@ You can also install Backdrops in Claude Code without Anthropic's directory:
 
 ## What it sends
 
-Nothing, unless you use a code. The seven built-in backgrounds come with the plugin and work offline.
+Nothing, unless you use a code. The built-in backgrounds come with the plugin and work offline.
 
 When you run `/backdrop <code>`, the plugin downloads that one background from `https://api.backdrop.dev/v1/scenes/`. That is the only host the plugin contacts. The request holds the code and nothing about you: no account, no cookie, no project name, no session id. Like any web request, it shows our host, Cloudflare, your IP address. The background is then kept on your computer, so using it again asks nobody.
 
