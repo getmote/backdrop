@@ -61,7 +61,7 @@ until newer ones take their place.
 
 **This website**
 
-The site has no analytics and no ads, and most of it works without an account. Studio, the live view and Mote keep
+The site has no analytics and no ads, and most of it works without an account. Studio and Mote keep
 your drafts and choices in your browser's own storage on your device; we never see them, unless you post one. Clearing the site's
 data in your browser removes them.
 

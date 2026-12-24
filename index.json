@@ -1,26 +1,8 @@
 {
   "version": 1,
-  "updated": "2026-12-22T05:07:35Z",
-  "makers": [
-    {
-      "handle": "Basaltlabs-app",
-      "name": "basaltlabs",
-      "avatar": "https://avatars.githubusercontent.com/u/273916896?v=4",
-      "since": "2026-12"
-    }
-  ],
+  "updated": "2026-12-24T07:11:32Z",
+  "makers": [],
   "motes": [],
-  "themes": [
-    {
-      "id": "deep-signal",
-      "name": "Deep Signal",
-      "author": "Basaltlabs-app",
-      "repo": "Basaltlabs-app/backdrop-deep-signal",
-      "sha": "50a6d27816b956400b4530f3f64319ea8f436d11",
-      "command": "/deep-signal",
-      "preview": "https://raw.githubusercontent.com/Basaltlabs-app/backdrop-deep-signal/50a6d27816b956400b4530f3f64319ea8f436d11/preview.png",
-      "added": "2026-12-01"
-    }
-  ],
+  "themes": [],
   "skipped": []
 }

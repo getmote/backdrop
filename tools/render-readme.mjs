@@ -16,7 +16,7 @@
 //
 // And the tables made from register.tsx's THEMES, between their <!-- ... --> markers:
 //   README.md                    the gallery: each theme's picture, title, blurb and /backdrop <id>, two to a row
-//   plugins/backdrops/README.md  each theme's title, command and a few of its other names
+//   plugins/backdrops/README.md  each theme's title, blurb, command and a few of its other names
 // So a theme added to register.tsx shows up everywhere on the next run; only LOOK below may want a line for it.
 //
 // The themes and the browser come from tools/render-previews.mjs (register.tsx's THEMES, headless Chrome over the
@@ -408,9 +408,10 @@ function namesTable(themes) {
         const kin = (m) => m.slice(0, Math.min(5, m.length, n.length)) === n.slice(0, Math.min(5, m.length, n.length))
         return kept.length < 3 && !kept.some(kin) ? [...kept, n] : kept
       }, [])
-    return `| ${t.title} | \`/backdrop ${t.id}\` | ${also.map((n) => `\`${n}\``).join(', ')} |`
+    const seen = t.blurb[0].toUpperCase() + t.blurb.slice(1)
+    return `| ${t.title} | ${seen}. | \`/backdrop ${t.id}\`, or ${also.map((n) => `\`${n}\``).join(', ')} |`
   })
-  return ['| Theme | Command | Also answers to |', '| --- | --- | --- |', ...rows].join(NL)
+  return ['| Scene | What you see | Command |', '| --- | --- | --- |', ...rows].join(NL)
 }
 
 /** Puts `body` between `<!-- name -->` and `<!-- /name -->` in a file; a file without the markers is a problem. */
