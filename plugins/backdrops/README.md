@@ -1,69 +1,65 @@
 # Backdrops
 
-Put a living scene behind your Claude Desktop sessions. Two koi circle under lily pads, a fox sleeps while leaves drift
-down, fireflies come out over a meadow. It is all animated pixel art, slow and quiet, and frosted glass keeps your text
-easy to read on top.
+Backdrops replaces the plain background of Claude Desktop with an animated one. Pick a background, like koi swimming in a pond or a fox asleep in the woods, and it moves slowly behind your chat while you work. Your text sits on frosted glass, so it stays easy to read.
 
-![Still Pond: two koi circling under lily pads.](previews/still-pond.png)
+It comes with seven backgrounds and works in the Code tab of Claude Desktop. You can also use backgrounds other people have made, or make your own for free at https://backdrop.dev.
 
-## Get started
+![The Still Pond background: two koi circling under lily pads.](previews/still-pond.png)
 
-Installing changes nothing until you pick a scene. In a Code session in Claude Desktop, type:
+## How to use it
 
-```
-/backdrop still-pond
-```
+1. Open the Code tab in Claude Desktop and start a session.
+2. Type `/backdrop still-pond`, or any other name from the list below.
+3. Send a message. The background appears.
 
-Then send a message, and the scene appears. It stays with this project, so your next session here opens with it.
+Claude remembers your choice for the folder you are working in. To go back to the plain background, type `/backdrop off`.
 
-## The scenes
+## The seven backgrounds
 
 <!-- themes -->
-| Scene | What you see | Command |
-| --- | --- | --- |
-| Still Pond | Two koi circling under lily pads. | `/backdrop still-pond`, or `pond`, `koi` |
-| Coastal | Light rays, kelp and rising bubbles under the sea. | `/backdrop coastal`, or `coast` |
-| Pine Hollow | Arctic foxes in a snowy pine wood at blue hour, a shooting star now and then. | `/backdrop pine-hollow`, or `pine`, `snow`, `winter` |
-| Dusk Crescent | Pink clouds in a purple sky deepening to blue, stars and a thin crescent moon. | `/backdrop dusk-crescent`, or `dusk`, `crescent`, `moon` |
-| Fall Fox | A red fox asleep in a beech wood at golden hour, leaves drifting down. | `/backdrop fall-fox`, or `fox`, `fall`, `autumn` |
-| Blossom Dawn | A rabbit under apple blossom at dawn, petals drifting down. | `/backdrop blossom-dawn`, or `spring`, `blossom`, `rabbit` |
-| Firefly Meadow | Fireflies over a meadow at dusk, a deer grazing. | `/backdrop firefly-meadow`, or `summer`, `fireflies`, `meadow` |
+| Background | What it shows | What to type | Other names that work |
+| --- | --- | --- | --- |
+| Still Pond | Two koi circling under lily pads. | `/backdrop still-pond` | `pond`, `koi` |
+| Coastal | Light rays, kelp and rising bubbles under the sea. | `/backdrop coastal` | `coast` |
+| Pine Hollow | Arctic foxes in a snowy pine wood at blue hour, a shooting star now and then. | `/backdrop pine-hollow` | `pine`, `snow`, `winter` |
+| Dusk Crescent | Pink clouds in a purple sky deepening to blue, stars and a thin crescent moon. | `/backdrop dusk-crescent` | `dusk`, `crescent`, `moon` |
+| Fall Fox | A red fox asleep in a beech wood at golden hour, leaves drifting down. | `/backdrop fall-fox` | `fox`, `fall`, `autumn` |
+| Blossom Dawn | A rabbit under apple blossom at dawn, petals drifting down. | `/backdrop blossom-dawn` | `spring`, `blossom`, `rabbit` |
+| Firefly Meadow | Fireflies over a meadow at dusk, a deer grazing. | `/backdrop firefly-meadow` | `summer`, `fireflies`, `meadow` |
 <!-- /themes -->
 
-![Fall Fox: a red fox asleep in a beech wood at golden hour.](previews/fall-fox.png)
+![The Fall Fox background: a red fox asleep in the woods, leaves drifting down.](previews/fall-fox.png)
 
-## Use one from the community
+## More backgrounds
 
-People make their own backgrounds in Backdrop Studio, free in the browser at https://backdrop.dev/studio, and share them
-in the gallery at https://backdrop.dev/gallery. Each finished one has a six-character code:
+Browse what other people have made at https://backdrop.dev/gallery. Each one shows a command with a six-character code. Copy it and paste it into Claude, for example:
 
 ```
 /backdrop 7KQ2X4
 ```
 
-A link to it from backdrop.dev works too. You can make and share your own the same way.
+To make your own, open https://backdrop.dev/studio in your browser. It is free. Post what you make to get a code for it.
 
-## Commands
+## All the commands
 
-| Command | What it does |
+| Type this | What it does |
 | --- | --- |
-| `/backdrop <name>` | Uses that scene for this project, now and in later sessions. |
-| `/backdrop <code>` | Uses a shared background, for this project. |
-| `/backdrop <name> session` | Uses it for this session only. Works with a code too. |
-| `/backdrop list` | Names every scene, the codes you have used and which one is on. |
-| `/backdrop off` | Turns it off for this project. |
-| `/backdrop off session` | Turns it off for this session only. |
+| `/backdrop <name>` | Sets that background for the folder you are working in. |
+| `/backdrop <code>` | Sets a background from the gallery. |
+| `/backdrop <name> session` | Sets it for this session only. This works with a code too. |
+| `/backdrop list` | Lists the backgrounds and shows which one is on. |
+| `/backdrop off` | Goes back to the plain background. |
+| `/backdrop off session` | Goes back to the plain background for this session only. |
 
-Capital letters don't matter.
+## Good to know
 
-## Where it shows
+- Backgrounds show only in the Code tab of Claude Desktop. The terminal, claude.ai and Cowork don't show them.
+- Nothing changes when you install the plugin. A background appears only once you pick one.
+- If reduced motion is on in your system settings, the background stays still.
 
-In the Code tab of Claude Desktop, behind the whole session window. The terminal, claude.ai chat and Cowork don't draw
-backdrops. If reduced motion is on in your system settings, the scene holds still.
+## Install it from our own marketplace
 
-## Install from our marketplace
-
-You can also install it in Claude Code from our own marketplace:
+You can also install Backdrops in Claude Code without Anthropic's directory:
 
 ```
 /plugin marketplace add getmote/backdrop
@@ -72,42 +68,27 @@ You can also install it in Claude Code from our own marketplace:
 
 ## What it sends
 
-Nothing, unless you use a code. The built-in scenes come with the plugin and work offline.
+Nothing, unless you use a code. The seven built-in backgrounds come with the plugin and work offline.
 
-When you run `/backdrop <code>`, the plugin downloads that one background from
-`https://api.backdrop.dev/v1/scenes/`. That is the only host the plugin contacts. The request holds the code and nothing
-about you: no account, no cookie, no project name, no session id. Like any web request, it shows our host, Cloudflare,
-your IP address. The background is then kept on your computer, so using it again asks nobody.
+When you run `/backdrop <code>`, the plugin downloads that one background from `https://api.backdrop.dev/v1/scenes/`. That is the only host the plugin contacts. The request holds the code and nothing about you: no account, no cookie, no project name, no session id. Like any web request, it shows our host, Cloudflare, your IP address. The background is then kept on your computer, so using it again asks nobody.
 
-While you keep a downloaded background, the plugin also asks that address, at most once a day when a session starts,
-for the list of codes that were taken down, and drops any you hold. It asks for the whole list, so the request does not
-say which codes you have.
+While you keep a downloaded background, the plugin also asks that address, at most once a day when a session starts, for the list of codes that were taken down, and drops any you hold. It asks for the whole list, so the request does not say which codes you have.
 
-A downloaded background is a picture, not code. It must pass the same check as every theme in this marketplace (no
-scripts, no handlers, nothing loaded from outside) when it arrives and again before it is drawn in a new session. If
-your organization blocks web requests from plugins, codes say so and the built-in scenes keep working.
+A downloaded background is a picture, not code. It must pass the same check as every background in our marketplace (no scripts, no handlers, nothing loaded from outside) when it arrives and again before it is drawn in a new session. If your organization blocks web requests from plugins, codes say so and the built-in backgrounds keep working.
 
-Every other call goes to Claude Code on your own computer, and each is listed under
-[Calls it makes](#calls-it-makes). Each scene is an SVG that moves by its own CSS: it runs no scripts and loads nothing.
+Every other call goes to Claude Code on your own computer, and each is listed under [Calls it makes](#calls-it-makes). Each background is an SVG picture that moves by its own CSS: it runs no scripts and loads nothing.
 
-The session id never leaves your machine. The plugin reads it with `$.session.id` only to name an entry in its own local
-store, `session:` followed by the id, and that entry is kept by Claude Code on your computer. The project's folder path
-is read the same way, and only its fingerprint is stored. No other place receives either value.
+The session id never leaves your machine. The plugin reads it with `$.session.id` only to name an entry in its own local store, `session:` followed by the id, and that entry is kept by Claude Code on your computer. The project's folder path is read the same way, and only its fingerprint is stored. No other place receives either value.
 
 ## What it reads and keeps
 
-It reads two things from Claude Code: the session's project folder and the session's id. It asks you for no value
-and reads no files, settings, environment variables or credentials.
+It reads two things from Claude Code: the session's project folder and the session's id. It asks you for no value and reads no files, settings, environment variables or credentials.
 
 To remember your choice, it uses its own plugin store on your machine:
 
-- for a project: the theme's name, under a 16-character fingerprint of the project's folder path. The path itself is
-  not stored. Version 0.4.0 stored the path; such an entry is moved to the fingerprint the first time it is read.
-- for a session where you add `session` to the command: the theme's name, or that the session has none, under the
-  session's id. Up to 200 sessions, the oldest deleted first.
-- for a code you used: the background itself with its title, its maker's GitHub name and its glass settings. About 3 MB
-  at most, the oldest dropped first and those your projects use last. With it, the day of the last check for codes
-  taken down.
+- for a project: the theme's name, under a 16-character fingerprint of the project's folder path. The path itself is not stored. Version 0.4.0 stored the path; such an entry is moved to the fingerprint the first time it is read.
+- for a session where you add `session` to the command: the theme's name, or that the session has none, under the session's id. Up to 200 sessions, the oldest deleted first.
+- for a code you used: the background itself with its title, its maker's GitHub name and its glass settings. About 3 MB at most, the oldest dropped first and those your projects use last. With it, the day of the last check for codes taken down.
 
 `/backdrop off` deletes the project's entry and the current session's.
 
@@ -115,16 +96,9 @@ To remember your choice, it uses its own plugin store on your machine:
 
 Its hooks module, `hooks/register.tsx`, answers three events and nothing else:
 
-- `session.start`: when a session starts, registers the `/backdrop` command and, if this project or session has a
-  saved theme, sets that backdrop. It then hands the start on unchanged: it never alters or stops a session.
-- `command.run`, for the `backdrop` command only: handles `/backdrop <name>`, `list` and `off`, sets or clears the
-  backdrop and saves the choice. It never sees, runs or changes any other command.
-  What it downloads for a code is only ever drawn as a picture: nothing from the network is run, and the plugin runs no
-  shell command, tool or agent.
-- `ui.render`, for the `Backdrop` component only: when Claude Desktop asks this plugin for its backdrop, returns the
-  scene's SVG. The request comes from Claude Desktop itself, not from another plugin, and the hook draws only when
-  the request names this plugin (`backdrops`); any other request is passed on untouched. It never sees or changes
-  any other part of the window.
+- `session.start`: when a session starts, registers the `/backdrop` command and, if this project or session has a saved theme, sets that backdrop. It then hands the start on unchanged: it never alters or stops a session.
+- `command.run`, for the `backdrop` command only: handles `/backdrop <name>`, `list` and `off`, sets or clears the backdrop and saves the choice. It never sees, runs or changes any other command. What it downloads for a code is only ever drawn as a picture: nothing from the network is run, and the plugin runs no shell command, tool or agent.
+- `ui.render`, for the `Backdrop` component only: when Claude Desktop asks this plugin for its backdrop, returns the scene's SVG. The request comes from Claude Desktop itself, not from another plugin, and the hook draws only when the request names this plugin (`backdrops`); any other request is passed on untouched. It never sees or changes any other part of the window.
 
 ## Calls it makes
 
@@ -144,15 +118,13 @@ No other plugin is involved, and it calls none.
 
 ## Troubleshooting
 
-- No backdrop after `/backdrop <name>`: send a message in the session; a new session shows no scene until then.
-- Nothing in the terminal: expected, only Claude Desktop draws backdrops.
-- The scene doesn't move: check whether reduced motion is on in your system settings.
+- No background after `/backdrop <name>`: send a message in the session; a new session shows no background until then.
+- Nothing in the terminal: expected, only Claude Desktop shows backgrounds.
+- The background doesn't move: check whether reduced motion is on in your system settings.
 - Other open sessions of the project pick up a change when they next start.
 
 ## Support
 
-Help and bug reports: https://backdrop.dev/support, admin@backdrop.dev, or an issue at
-https://github.com/getmote/backdrop/issues. Report security problems privately to admin@backdrop.dev.
-Privacy: https://backdrop.dev/privacy.
+Help and bug reports: https://backdrop.dev/support, admin@backdrop.dev, or an issue at https://github.com/getmote/backdrop/issues. Report security problems privately to admin@backdrop.dev. Privacy: https://backdrop.dev/privacy.
 
 MIT licensed. Made by BasaltLabs.

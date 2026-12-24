@@ -421,8 +421,8 @@ async function keepForSession($: EngineInterface, id: string | null): Promise<bo
   await $.store.delete(own)
   await $.store.set(own, { theme: id })
   try {
-    const held = (await $.store.keys()).filter(k => k.startsWith(SESSION_PREFIX))
-    for (const old of held.slice(0, Math.max(0, held.length - SESSIONS_KEPT))) await $.store.delete(old)
+    const sessions = (await $.store.keys()).filter(k => k.startsWith(SESSION_PREFIX))
+    for (const old of sessions.slice(0, Math.max(0, sessions.length - SESSIONS_KEPT))) await $.store.delete(old)
   } catch {
     // Housekeeping only: the next choice tries again.
   }

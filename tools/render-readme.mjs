@@ -409,9 +409,9 @@ function namesTable(themes) {
         return kept.length < 3 && !kept.some(kin) ? [...kept, n] : kept
       }, [])
     const seen = t.blurb[0].toUpperCase() + t.blurb.slice(1)
-    return `| ${t.title} | ${seen}. | \`/backdrop ${t.id}\`, or ${also.map((n) => `\`${n}\``).join(', ')} |`
+    return `| ${t.title} | ${seen}. | \`/backdrop ${t.id}\` | ${also.map((n) => `\`${n}\``).join(', ')} |`
   })
-  return ['| Scene | What you see | Command |', '| --- | --- | --- |', ...rows].join(NL)
+  return ['| Background | What it shows | What to type | Other names that work |', '| --- | --- | --- | --- |', ...rows].join(NL)
 }
 
 /** Puts `body` between `<!-- name -->` and `<!-- /name -->` in a file; a file without the markers is a problem. */
