@@ -9,7 +9,7 @@
       "name": "backdrops",
       "displayName": "Backdrops",
       "source": "./plugins/backdrops",
-      "description": "Backdrop themes by BasaltLabs: Still Pond, Coastal, Pine Hollow, Dusk Crescent, Fall Fox, Blossom Dawn and Firefly Meadow. /backdrop list"
+      "description": "An open gallery of animated backgrounds for Claude Desktop. Pick one, paste its command, and it moves behind your chat. Or make your own for free and share it."
     }
   ],
   "renames": {
