@@ -312,7 +312,6 @@ test('the in-repo backdrops plugin draws only, but for short codes', () => {
   const allowed = [
     /^hooks\/register\.tsx:\d+ uses (?:fetch|\.http|\$\.http|\$\.clock\.sleep), which themes may not use/, // short codes
     /^hooks\/register\.tsx:\d+ has an address or url\( in a string outside the scene;/, // the two addresses below
-    /^hooks\/register\.tsx:\d+ uses \$ as a value;/, // $ handed on inside a longer call
     /^hooks\/register\.tsx:\d+ passes <Svg> a source that is worked out at run time;/,
     /^hooks\/register\.tsx:\d+ gives \$\.theme\.set (?:a scene|an id) that is not a theme id written out;/,
     /^hooks\/register\.tsx:\d+ gives glass (?:blur|tint|opacity); glass holds only/, // a downloaded background's own, checked
@@ -331,6 +330,7 @@ test('the in-repo backdrops plugin draws only, but for short codes', () => {
     assert.ok(!/\$\.(?:process|fs|env|model|tool|prompt|session\.(?:append|transcript))/.test(f.text), f.path);
   }
   // Anthropic's directory reads $ only as $.noun.method(...) or as a whole argument to a function of the same file.
+  // A name that is also a variable anywhere in the file does not count as one (held, in 1.0.2): the scan above says so.
   const own = new Set([...code.matchAll(/^(?:export )?(?:async )?function (\w+)/gm)].map((m) => m[1]));
   for (const [, name] of code.matchAll(/(\w+)\(\$[,)]/g)) assert.ok(own.has(name), `${name} takes $ and is not in register.tsx`);
   // No scene file reads as minified.

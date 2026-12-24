@@ -1,7 +1,7 @@
 {
   "name": "backdrops",
   "displayName": "Backdrops",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Animated pixel art behind your Claude Desktop sessions: koi, foxes, fireflies and more. Seven scenes included, or use one made in Backdrop Studio.",
   "author": { "name": "BasaltLabs", "email": "admin@backdrop.dev", "url": "https://backdrop.dev" },
   "homepage": "https://backdrop.dev",
