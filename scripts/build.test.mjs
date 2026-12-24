@@ -68,7 +68,7 @@ test('marketplace pins sha', () => {
     owner: { name: 'BasaltLabs' },
     description: 'Animated themes for Claude Code, from the Backdrop community.',
     plugins: [
-      { name: 'backdrops', displayName: 'Backdrops', source: './plugins/backdrops', description: 'An open gallery of animated backgrounds for Claude Desktop. Pick one, paste its command, and it moves behind your chat. Or make your own for free and share it.' },
+      { name: 'backdrops', displayName: 'Backdrop', source: './plugins/backdrops', description: 'An open gallery of animated backgrounds for Claude Desktop. Pick one, paste its command, and it moves behind your chat. Or make your own for free and share it.' },
       { name: 'night-train', source: { source: 'url', url: 'https://github.com/mira/night-train.git', sha: SHA }, description: 'Night Train by mira' },
     ],
     renames: { backdrop: 'backdrops' },

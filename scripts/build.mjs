@@ -82,7 +82,7 @@ export function buildIndex({ motes = [], themes = [], makers = [], profiles = {}
  * Their names are reserved, so no theme entry can take one (see RESERVED in check.mjs).
  */
 export const LOCAL_PLUGINS = [
-  { name: 'backdrops', displayName: 'Backdrops', source: './plugins/backdrops', description: 'An open gallery of animated backgrounds for Claude Desktop. Pick one, paste its command, and it moves behind your chat. Or make your own for free and share it.' },
+  { name: 'backdrops', displayName: 'Backdrop', source: './plugins/backdrops', description: 'An open gallery of animated backgrounds for Claude Desktop. Pick one, paste its command, and it moves behind your chat. Or make your own for free and share it.' },
 ];
 
 /**

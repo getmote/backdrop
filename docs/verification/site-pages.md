@@ -32,10 +32,10 @@ site, real paths need either a file per page (`docs/index.html`, ...) or a rewri
 
 Last updated 8 December 2026.
 
-Backdrop is made by BasaltLabs. This page covers the Backdrops plugin for Claude Code, the Mote desktop app and this
+Backdrop is made by BasaltLabs. This page covers the Backdrop plugin for Claude Code, the Mote desktop app and this
 website.
 
-**The Backdrops plugin**
+**The Backdrop plugin**
 
 The plugin draws an animated scene behind the Claude Desktop session window. To remember which theme you picked, it
 writes to its own store on your computer, which Claude Code keeps for each plugin:
@@ -171,7 +171,7 @@ When you write, tell us your operating system, your Claude Desktop version and t
 
 ## /docs
 
-**Backdrops**
+**Backdrop**
 
 Animated themes for Claude Desktop, by BasaltLabs. Each theme is a quiet animated scene that moves slowly
 behind the session window while you work.
@@ -222,7 +222,7 @@ couple of hours. If you change the picture later, the post gets a new code and t
 
 **Where it shows**
 
-Backdrops is a Claude Code mod. The scene draws behind the session window in the Code tab of Claude Desktop, under
+Backdrop is a Claude Code mod. The scene draws behind the session window in the Code tab of Claude Desktop, under
 frosted glass, once a message has been sent in the session. The terminal, claude.ai chat and Cowork draw no backdrop.
 With reduced motion on, the scenes hold still.
 

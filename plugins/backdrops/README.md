@@ -1,6 +1,6 @@
-# Backdrops
+# Backdrop
 
-Backdrops puts an animated background behind your chat in Claude Desktop. Choose one from an open gallery that anyone can add to, or make your own in Backdrop Studio and share it. Both are free.
+Backdrop puts an animated background behind your chat in Claude Desktop. Choose one from an open gallery that anyone can add to, or make your own in Backdrop Studio and share it. Both are free.
 
 It works in the Code tab of Claude Desktop. Your text sits on frosted glass, so it stays easy to read.
 
@@ -59,7 +59,7 @@ A few backgrounds by BasaltLabs come with the plugin, so you can start without v
 
 ## Install it from our own marketplace
 
-You can also install Backdrops in Claude Code without Anthropic's directory:
+You can also install Backdrop in Claude Code without Anthropic's directory:
 
 ```
 /plugin marketplace add getmote/backdrop
