@@ -454,7 +454,7 @@ async function listText($: EngineInterface): Promise<string> {
     'Backdrop themes:',
     ...lines,
     ...(codes.length > 0 ? ['Codes you have used:', ...codes] : []),
-    '/backdrop <code> applies a background from backdrop.dev/board by its six-character code.',
+    '/backdrop <code> applies a background from backdrop.dev/gallery by its six-character code.',
     '/backdrop <name> applies one to this project. Add "session" for this session only.',
     '/backdrop off clears it ("off session" for this session only). Themes show in Claude Desktop.',
   ].join('\n')
@@ -525,7 +525,7 @@ export const register: Register = on => {
     if (theme === undefined) {
       const code = codeIn(name)
       if (code === undefined) {
-        return { text: `No theme named "${name}". Themes: ${THEMES.map(t => t.id).join(', ')} (koi works for still-pond). Codes are six letters and digits, from backdrop.dev/board.` }
+        return { text: `No theme named "${name}". Themes: ${THEMES.map(t => t.id).join(', ')} (koi works for still-pond). Codes are six letters and digits, from backdrop.dev/gallery.` }
       }
       try {
         theme = await background($, code)

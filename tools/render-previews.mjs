@@ -68,7 +68,7 @@ export async function loadThemes(work) {
   const list = src.match(/^const THEMES\b[^=]*=\s*(\[[\s\S]*?\n\])/m)
   if (!list) throw new Error(`no THEMES list found in ${REGISTER}`)
   const imports = [...src.matchAll(/^import\s+\{([^}]*)\}\s+from\s+'(\.\.?\/[^']+)'/gm)].map(
-    ([, names, path]) => `import {${names}} from ${JSON.stringify(pathToFileURL(resolve(dirname(REGISTER), `${path}.ts`)).href)}`,
+    ([, names, path]) => `import {${names}} from ${JSON.stringify(pathToFileURL(resolve(dirname(REGISTER), /\.[cm]?js$/.test(path) ? path : `${path}.ts`)).href)}`,
   )
   const file = join(work, 'themes.mjs')
   writeFileSync(file, `${imports.join('\n')}\nexport default ${list[1]}\n`)
