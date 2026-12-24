@@ -56,7 +56,7 @@ turned on in your system settings, the scenes hold still.
 
 Nothing, unless you use a code. The built-in themes come with the plugin and work offline.
 
-When you run `/backdrop <code>`, the plugin downloads that one background from `https://api.backdrop.dev/v1/scenes/`.
+When you run `/backdrop <code>`, the plugin downloads that one background from `https://api.backdrop.dev/v1/scenes/`. That is the only host the plugin contacts.
 The request holds the code and nothing about you: no account, no cookie, no project name, no session id. Like any web
 request, it shows our host, Cloudflare, your IP address. The background is then kept on your computer, so using it
 again asks nobody.
@@ -97,12 +97,14 @@ To remember your choice, it uses its own plugin store on your machine:
 
 ## Hooks
 
-Its hooks module, `hooks/register.tsx` (with `hooks/codes.ts` for codes), answers three events and nothing else:
+Its hooks module, `hooks/register.tsx`, answers three events and nothing else:
 
 - `session.start`: when a session starts, registers the `/backdrop` command and, if this project or session has a
   saved theme, sets that backdrop. It then hands the start on unchanged: it never alters or stops a session.
 - `command.run`, for the `backdrop` command only: handles `/backdrop <name>`, `list` and `off`, sets or clears the
   backdrop and saves the choice. It never sees, runs or changes any other command.
+  What it downloads for a code is only ever drawn as a picture: nothing from the network is run, and the plugin runs no
+  shell command, tool or agent.
 - `ui.render`, for the `Backdrop` component only: when Claude Desktop asks this plugin for its backdrop, returns the
   scene's SVG. The request comes from Claude Desktop itself, not from another plugin, and the hook draws only when
   the request names this plugin (`backdrops`); any other request is passed on untouched. It never sees or changes

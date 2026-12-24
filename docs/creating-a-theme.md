@@ -249,9 +249,8 @@ Files under `.github/` are not scanned: they are your repo's own CI and Claude C
 
 ## Preview it
 
-**In the browser.** Backdrop's live view ([backdrop.dev](https://backdrop.dev), Studio, then the SVG scene tab under
-the live view) redraws an SVG as you type, under a mock Claude window with glass, in a dark or a light window. Paste your scene there while you
-draw it.
+**In the browser.** Open your scene's `.svg` file in any browser: it moves there as it does in Claude Desktop, without the
+frosted panels.
 
 **In Claude Desktop.** The terminal draws no backdrop, so try the real thing in Claude Desktop. Add your folder to
 `~/.claude/settings.json` (Windows: `%USERPROFILE%\.claude\settings.json`):

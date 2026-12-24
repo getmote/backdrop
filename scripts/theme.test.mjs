@@ -303,37 +303,45 @@ test('a pinned commit must be on a branch or tag of the repo it names', async ()
   }
 });
 
-// The house plugin alone may download scenes by short code, in hooks/codes.ts. scanTheme has no exception for it: a
-// community theme with the same code fails. What is allowed here is written out, so anything new fails this test.
+// The house plugin alone may download scenes by short code. scanTheme has no exception for it: a community theme with
+// the same code fails. What is allowed here is written out, so anything new fails this test.
 test('the in-repo backdrops plugin draws only, but for short codes', () => {
   const files = readTree(fileURLToPath(new URL('../plugins/backdrops', import.meta.url)));
   const at = (path) => files.find((f) => f.path === path).text;
-  const OURS = ['hooks/codes.ts', 'hooks/svg.mjs'];
+  const OURS = ['hooks/svg.mjs', 'hooks/svg.d.mts'];
   const allowed = [
-    /^hooks\/register\.tsx:\d+ uses \$ as a value;/, // $ handed to codes.ts
+    /^hooks\/register\.tsx:\d+ uses (?:fetch|\.http|\$\.http|\$\.clock\.sleep), which themes may not use/, // short codes
+    /^hooks\/register\.tsx:\d+ has an address or url\( in a string outside the scene;/, // the two addresses below
+    /^hooks\/register\.tsx:\d+ uses \$ as a value;/, // $ handed on inside a longer call
     /^hooks\/register\.tsx:\d+ passes <Svg> a source that is worked out at run time;/,
     /^hooks\/register\.tsx:\d+ gives \$\.theme\.set (?:a scene|an id) that is not a theme id written out;/,
+    /^hooks\/register\.tsx:\d+ gives glass (?:blur|tint|opacity); glass holds only/, // a downloaded background's own, checked
     /^hooks\/register\.tsx:\d+ sets scene to something the scan cannot read;/,
   ];
   const rest = scanTheme(files).filter((f) => !OURS.some((p) => f.startsWith(`${p}:`)) && !allowed.some((re) => re.test(f)));
   assert.deepEqual(rest, []);
-  assert.equal(at('hooks/register.tsx').match(/<Svg source=\{theme\.scene\}/g).length, 1);
-  // One request in the whole plugin, to one address, and nothing else a theme may not reach.
-  const codes = at('hooks/codes.ts');
-  assert.equal(codes.match(/\$\.http\./g).length, 1);
-  assert.ok(codes.includes('$.http.fetch(SCENES + path)'));
-  assert.ok(codes.includes("const SCENES = 'https://api.backdrop.dev/v1/scenes/'"));
-  assert.ok(!files.some((f) => f.path !== 'hooks/codes.ts' && /\$\.http/.test(f.text ?? '')  && f.path.startsWith('hooks/')));
+  const code = at('hooks/register.tsx');
+  assert.equal(code.match(/<Svg source=\{theme\.scene\}/g).length, 1);
+  // Two requests in the whole plugin, both to one address, and nothing else a theme may not reach.
+  assert.equal(code.match(/\$\.http\./g).length, 2);
+  assert.ok(code.includes("$.http.fetch('https://api.backdrop.dev/v1/scenes/revoked')"));
+  assert.ok(code.includes('$.http.fetch(`https://api.backdrop.dev/v1/scenes/${code}`)'));
   for (const f of files.filter((f) => f.path.startsWith('hooks/') && f.path !== 'hooks/svg.mjs')) {
+    assert.ok(f.path === 'hooks/register.tsx' || !/\$\./.test(f.text), f.path);
     assert.ok(!/\$\.(?:process|fs|env|model|tool|prompt|session\.(?:append|transcript))/.test(f.text), f.path);
   }
+  // Anthropic's directory reads $ only as $.noun.method(...) or as a whole argument to a function of the same file.
+  const own = new Set([...code.matchAll(/^(?:export )?(?:async )?function (\w+)/gm)].map((m) => m[1]));
+  for (const [, name] of code.matchAll(/(\w+)\(\$[,)]/g)) assert.ok(own.has(name), `${name} takes $ and is not in register.tsx`);
+  // No scene file reads as minified.
+  for (const f of files.filter((f) => f.path.startsWith('hooks/scenes/'))) assert.ok(Math.max(...f.text.split('\n').map((l) => l.length)) < 300, f.path);
   // The check a downloaded scene must pass is the registry's own, byte for byte.
   assert.equal(at('hooks/svg.mjs'), readTree(fileURLToPath(new URL('.', import.meta.url))).find((f) => f.path === 'svg.mjs').text);
 });
 
 test('a community theme with the same code fails the scan', () => {
-  const codes = readTree(fileURLToPath(new URL('../plugins/backdrops', import.meta.url))).find((f) => f.path === 'hooks/codes.ts').text;
-  has(scanTheme(withFile('hooks/codes.ts', codes)), 'uses $.http');
+  const code = readTree(fileURLToPath(new URL('../plugins/backdrops', import.meta.url))).find((f) => f.path === 'hooks/register.tsx').text;
+  has(scanTheme(withFile('hooks/register.tsx', code)), 'uses $.http');
 });
 
 test('plugin.json must name the plugin by the theme id', () => {
