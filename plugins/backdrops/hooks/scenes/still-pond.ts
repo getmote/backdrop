@@ -3,23 +3,23 @@
 export const SCENE = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 900" width="100%" height="100%"
 preserveAspectRatio="xMidYMid slice">
 <style>rect,path,circle{shape-rendering:crispEdges}
-.fr0{fill:var(--k,url(#r0))}
-.fr1{fill:var(--k,url(#r1))}
-.fr2{fill:var(--k,url(#r2))}
-.fr3{fill:var(--k,url(#r3))}
-.fr4{fill:var(--k,url(#r4))}
-.fr5{fill:var(--k,url(#r5))}
-.fw0{fill:var(--k,url(#w0))}
-.fw1{fill:var(--k,url(#w1))}
-.fw2{fill:var(--k,url(#w2))}
-.fw3{fill:var(--k,url(#w3))}
-.fw4{fill:var(--k,url(#w4))}
-.fw5{fill:var(--k,url(#w5))}
-.t0{fill:var(--k,url(#t0))}
-.t1{fill:var(--k,url(#t1))}
-.t2{fill:var(--k,url(#t2))}
-.fn{fill:var(--k,#767676)}
-.fe{fill:var(--k,#f4f4f4)}
+.fr0{fill:url(#r0)}
+.fr1{fill:url(#r1)}
+.fr2{fill:url(#r2)}
+.fr3{fill:url(#r3)}
+.fr4{fill:url(#r4)}
+.fr5{fill:url(#r5)}
+.fw0{fill:url(#w0)}
+.fw1{fill:url(#w1)}
+.fw2{fill:url(#w2)}
+.fw3{fill:url(#w3)}
+.fw4{fill:url(#w4)}
+.fw5{fill:url(#w5)}
+.t0{fill:url(#t0)}
+.t1{fill:url(#t1)}
+.t2{fill:url(#t2)}
+.fn{fill:#767676}
+.fe{fill:#f4f4f4}
 @keyframes o0{0%{transform:translate(1123.2px,450px) rotate(90deg)}
 2.0833%{transform:translate(1119.75px,480.54px) rotate(102.78deg)}
 4.1667%{transform:translate(1109.46px,510.56px) rotate(114.78deg)}
@@ -679,15 +679,10 @@ transform="translate(960 608)"/>
 transform="translate(1000 596)"/>
 <circle class="rg2" style="animation-delay:-9.0417s" cx="0" cy="0" r="0" fill="none" stroke="#646464" stroke-width="9.6" stroke-opacity="0.4"
 transform="translate(948 440)"/>
-<g transform="translate(22.5 31.5)">
+<g style="filter:drop-shadow(22.5px 31.5px 0 #3c3c3c)">
 <g class="lay">
-<use href="#koi0" style="--k:#3c3c3c"/>
-<use href="#koi1" style="--k:#3c3c3c"/>
-</g>
-</g>
-<g class="lay">
-<g id="koi0">
-<g class="o0" style="animation-delay:-2.9583s" transform="translate(1011.26 611.81) rotate(148.77)">
+<g class="o0" style="animation-delay:-2.875s" transform="translate(1017.27 608.09) rotate(147.65)">
+<g transform="translate(7.07 0.07) rotate(1.12)">
 <g class="sw" style="--a:23.04;animation-delay:-0.7083s" transform="translate(0 20.85)">
 <g transform="scale(1 7.92)">
 <rect x="-12.15" y="-1" width="24.3" height="1" class="ft t0"/>
@@ -695,15 +690,13 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-2.875s" transform="translate(1017.27 608.09) rotate(147.65)">
 <g class="sw" style="--a:24.5;animation-delay:-0.625s" transform="translate(0 24.07)">
 <g transform="scale(1 17.998)">
 <rect x="-12.15" y="-1" width="24.3" height="1" class="ft t0"/>
 <rect x="-12.15" y="0" width="24.3" height="1" class="ft t0"/>
 </g>
 </g>
-</g>
-<g class="o0" style="animation-delay:-2.7083s" transform="translate(1028.87 600.41) rotate(145.33)">
+<g transform="translate(-13.91 0.28) rotate(-2.32)">
 <g class="sw" style="--a:26.01;animation-delay:-0.625s" transform="translate(0 25.55)">
 <g transform="scale(1 27.607)">
 <rect x="-12.15" y="-1" width="24.3" height="1" class="ft t0"/>
@@ -711,7 +704,9 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-2.625s" transform="translate(1034.45 596.47) rotate(144.13)">
+</g>
+<g class="o0" style="animation-delay:-2.5417s" transform="translate(1039.88 592.45) rotate(142.9)">
+<g transform="translate(6.75 0.07) rotate(1.23)">
 <g class="sw" style="--a:27.56;animation-delay:-0.5417s" transform="translate(0 27.51)">
 <g transform="scale(1 36.302)">
 <rect x="-12.15" y="-1" width="24.3" height="1" class="ft t1"/>
@@ -719,15 +714,13 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-2.5417s" transform="translate(1039.88 592.45) rotate(142.9)">
 <g class="sw" style="--a:29.16;animation-delay:-0.5417s" transform="translate(0 29.1)">
 <g transform="scale(1 43.678)">
 <rect x="-12.15" y="-1" width="24.3" height="1" class="ft t1"/>
 <rect x="-12.15" y="0" width="24.3" height="1" class="ft t1"/>
 </g>
 </g>
-</g>
-<g class="o0" style="animation-delay:-2.4583s" transform="translate(1045.16 588.37) rotate(141.64)">
+<g transform="translate(-6.67 0.07) rotate(-1.26)">
 <g class="sw" style="--a:30.8;animation-delay:-0.4583s" transform="translate(0 29.29)">
 <g transform="scale(1 49.392)">
 <rect x="-12.15" y="-1" width="24.3" height="0.875" class="ft t1"/>
@@ -735,7 +728,9 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-2.375s" transform="translate(1050.28 584.22) rotate(140.35)">
+</g>
+<g class="o0" style="animation-delay:-2.2917s" transform="translate(1055.25 580) rotate(139.02)">
+<g transform="translate(6.51 0.08) rotate(1.32)">
 <g class="sw" style="--a:32.49;animation-delay:-0.4583s" transform="translate(0 30.9)">
 <g transform="scale(1 53.179)">
 <rect x="-12.15" y="-1" width="24.3" height="0.667" class="ft t2"/>
@@ -743,15 +738,13 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-2.2917s" transform="translate(1055.25 580) rotate(139.02)">
 <g class="sw" style="--a:34.22;animation-delay:-0.4583s" transform="translate(0 32.55)">
 <g transform="scale(1 54.863)">
 <rect x="-12.15" y="-1" width="24.3" height="0.458" class="ft t2"/>
 <rect x="-12.15" y="0.542" width="24.3" height="0.458" class="ft t2"/>
 </g>
 </g>
-</g>
-<g class="o0" style="animation-delay:-2.125s" transform="translate(1064.7 571.39) rotate(136.28)">
+<g transform="translate(-12.78 0.3) rotate(-2.75)">
 <g class="sw" style="--a:36;animation-delay:-0.375s" transform="translate(0 30.4)">
 <g transform="scale(1 54.366)">
 <rect x="0" y="-1" width="12.15" height="0.25" class="ft t2"/>
@@ -759,34 +752,35 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-5.2083s" transform="translate(807.27 678.45) rotate(172.67)">
+</g>
+<g class="o0" style="animation-delay:-5.0417s" transform="translate(824.36 676.03) rotate(171.16)">
+<g transform="translate(17.26 0.23) rotate(1.51)">
 <g class="sw" style="--a:1.82;animation-delay:-1.5417s" transform="translate(0 -1.79)">
 <rect x="-12.15" y="-63.87" width="24.3" height="127.74" class="fn"/>
 </g>
 </g>
-<g class="o0" style="animation-delay:-5.0417s" transform="translate(824.36 676.03) rotate(171.16)">
 <g class="sw" style="--a:2.25;animation-delay:-1.5417s" transform="translate(0 -2.21)">
 <rect x="-12.15" y="-78.354" width="24.3" height="156.709" class="fn"/>
 </g>
-</g>
-<g class="o0" style="animation-delay:-4.9583s" transform="translate(832.83 674.65) rotate(170.4)">
+<g transform="translate(-8.58 0.06) rotate(-0.76)">
 <g class="sw" style="--a:2.72;animation-delay:-1.4583s" transform="translate(0 -2.46)">
 <rect x="-12.15" y="-86.965" width="24.3" height="173.931" class="fn"/>
 </g>
 </g>
-<g class="o0" style="animation-delay:-4.875s" transform="translate(841.24 673.17) rotate(169.63)">
+</g>
+<g class="o0" style="animation-delay:-4.7917s" transform="translate(849.6 671.58) rotate(168.86)">
+<g transform="translate(8.51 0.06) rotate(0.78)">
 <g class="sw" style="--a:3.24;animation-delay:-1.4583s" transform="translate(0 -2.93)">
 <rect x="-12.15" y="-88.198" width="24.3" height="176.395" class="fn"/>
 </g>
 </g>
-<g class="o0" style="animation-delay:-4.7917s" transform="translate(849.6 671.58) rotate(168.86)">
 <g class="sw" style="--a:3.8;animation-delay:-1.375s" transform="translate(0 -2.93)">
 <rect x="-12.15" y="-81.896" width="24.3" height="163.792" class="fn"/>
 </g>
-</g>
-<g class="o0" style="animation-delay:-4.7083s" transform="translate(857.9 669.89) rotate(168.07)">
+<g transform="translate(-8.47 0.06) rotate(-0.78)">
 <g class="sw" style="--a:4.41;animation-delay:-1.375s" transform="translate(0 -3.4)">
 <rect x="-12.15" y="-68.348" width="24.3" height="136.696" class="fn"/>
+</g>
 </g>
 </g>
 <g class="o0" style="animation-delay:-4.625s" transform="translate(866.14 668.09) rotate(167.28)">
@@ -794,48 +788,36 @@ transform="translate(948 440)"/>
 <rect x="-12.15" y="-49.62" width="24.3" height="99.239" class="fn"/>
 </g>
 </g>
-<g class="o0" style="animation-delay:-6.0417s" transform="translate(720 684) rotate(180)">
-<g class="sw" style="--a:0;animation-delay:-1.875s" transform="translate(0 0)">
+<g class="o0" style="animation-delay:-5.9583s" transform="translate(728.8 683.94) rotate(179.27)">
+<g transform="translate(8.8 0.06) rotate(0.73)">
 <g transform="scale(1 17.325)">
 <rect x="-12.15" y="-1" width="12.15" height="1.312" class="fr0"/>
 <rect x="-12.15" y="0.272" width="12.15" height="0.728" class="fw0"/>
 </g>
 </g>
-</g>
-<g class="o0" style="animation-delay:-5.9583s" transform="translate(728.8 683.94) rotate(179.27)">
-<g class="sw" style="--a:0.02;animation-delay:-1.875s" transform="translate(0 -0.02)">
 <g transform="scale(1 28.622)">
 <rect x="-12.15" y="-1" width="24.3" height="1.395" class="fr0"/>
 <rect x="-12.15" y="0.355" width="24.3" height="0.645" class="fw0"/>
 </g>
-</g>
-</g>
-<g class="o0" style="animation-delay:-5.875s" transform="translate(737.59 683.78) rotate(178.55)">
-<g class="sw" style="--a:0.09;animation-delay:-1.7917s" transform="translate(0 -0.08)">
+<g transform="translate(-8.79 0.06) rotate(-0.73)">
 <g transform="scale(1 33.301)">
 <rect x="-12.15" y="-1" width="24.3" height="1.395" class="fr0"/>
 <rect x="-12.15" y="0.355" width="24.3" height="0.645" class="fw0"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-5.7917s" transform="translate(746.37 683.5) rotate(177.82)">
-<g class="sw" style="--a:0.2;animation-delay:-1.7917s" transform="translate(0 -0.17)">
+<g class="o0" style="animation-delay:-5.625s" transform="translate(763.9 682.61) rotate(176.36)">
+<g transform="translate(17.55 0.22) rotate(1.46)">
 <g transform="scale(1 36.892)">
 <rect x="-12.15" y="-1" width="24.3" height="1.353" class="fr0"/>
 <rect x="-12.15" y="0.313" width="24.3" height="0.687" class="fw0"/>
 </g>
 </g>
-</g>
-<g class="o0" style="animation-delay:-5.625s" transform="translate(763.9 682.61) rotate(176.36)">
-<g class="sw" style="--a:0.36;animation-delay:-1.7083s" transform="translate(0 -0.34)">
 <g transform="scale(1 39.919)">
 <rect x="-12.15" y="-1" width="24.3" height="1.228" class="fr0"/>
 <rect x="-12.15" y="0.188" width="24.3" height="0.812" class="fw0"/>
 </g>
-</g>
-</g>
-<g class="o0" style="animation-delay:-5.5417s" transform="translate(772.63 682) rotate(175.63)">
-<g class="sw" style="--a:0.56;animation-delay:-1.7083s" transform="translate(0 -0.53)">
+<g transform="translate(-8.75 0.06) rotate(-0.73)">
 <g transform="scale(1 42.34)">
 <rect x="-12.15" y="-1" width="24.3" height="0.27" class="fw0"/>
 <rect x="-12.15" y="-0.77" width="24.3" height="0.832" class="fr0"/>
@@ -843,56 +825,54 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-5.4583s" transform="translate(781.34 681.28) rotate(174.9)">
-<g class="sw" style="--a:0.81;animation-delay:-1.625s" transform="translate(0 -0.81)">
+<g class="o0" style="animation-delay:-5.375s" transform="translate(790.01 680.45) rotate(174.16)">
+<g transform="translate(8.72 0.06) rotate(0.74)">
 <g transform="scale(1 43.653)">
 <rect x="-12.15" y="-1" width="24.3" height="2" class="fw1"/>
 </g>
 </g>
-</g>
-<g class="o0" style="animation-delay:-5.375s" transform="translate(790.01 680.45) rotate(174.16)">
 <g class="sw" style="--a:1.1;animation-delay:-1.625s" transform="translate(0 -1.1)">
 <g transform="scale(1 44.916)">
 <rect x="-12.15" y="-1" width="24.3" height="2" class="fw1"/>
 </g>
 </g>
-</g>
-<g class="o0" style="animation-delay:-5.2917s" transform="translate(798.66 679.5) rotate(173.41)">
+<g transform="translate(-8.7 0.06) rotate(-0.74)">
 <g class="sw" style="--a:1.44;animation-delay:-1.5417s" transform="translate(0 -1.41)">
 <g transform="scale(1 46.089)">
 <rect x="-12.15" y="-1" width="24.3" height="2" class="fw1"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-5.2083s" transform="translate(807.27 678.45) rotate(172.67)">
+</g>
+<g class="o0" style="animation-delay:-5.0417s" transform="translate(824.36 676.03) rotate(171.16)">
+<g transform="translate(17.26 0.23) rotate(1.51)">
 <g class="sw" style="--a:1.82;animation-delay:-1.5417s" transform="translate(0 -1.79)">
 <g transform="scale(1 47.135)">
 <rect x="-12.15" y="-1" width="24.3" height="2" class="fw1"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-5.0417s" transform="translate(824.36 676.03) rotate(171.16)">
 <g class="sw" style="--a:2.25;animation-delay:-1.5417s" transform="translate(0 -2.21)">
 <g transform="scale(1 48.019)">
 <rect x="-12.15" y="-1" width="24.3" height="2" class="fw1"/>
 </g>
 </g>
-</g>
-<g class="o0" style="animation-delay:-4.9583s" transform="translate(832.83 674.65) rotate(170.4)">
+<g transform="translate(-8.58 0.06) rotate(-0.76)">
 <g class="sw" style="--a:2.72;animation-delay:-1.4583s" transform="translate(0 -2.46)">
 <g transform="scale(1 48.715)">
 <rect x="-12.15" y="-1" width="24.3" height="2" class="fw1"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-4.875s" transform="translate(841.24 673.17) rotate(169.63)">
+</g>
+<g class="o0" style="animation-delay:-4.7917s" transform="translate(849.6 671.58) rotate(168.86)">
+<g transform="translate(8.51 0.06) rotate(0.78)">
 <g class="sw" style="--a:3.24;animation-delay:-1.4583s" transform="translate(0 -2.93)">
 <g transform="scale(1 49.199)">
 <rect x="-12.15" y="-1" width="24.3" height="2" class="fw2"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-4.7917s" transform="translate(849.6 671.58) rotate(168.86)">
 <g class="sw" style="--a:3.8;animation-delay:-1.375s" transform="translate(0 -2.93)">
 <g transform="scale(1 49.457)">
 <rect x="-12.15" y="-1" width="24.3" height="0.895" class="fw2"/>
@@ -900,8 +880,7 @@ transform="translate(948 440)"/>
 <rect x="-12.15" y="0.48" width="24.3" height="0.52" class="fw2"/>
 </g>
 </g>
-</g>
-<g class="o0" style="animation-delay:-4.7083s" transform="translate(857.9 669.89) rotate(168.07)">
+<g transform="translate(-8.47 0.06) rotate(-0.78)">
 <g class="sw" style="--a:4.41;animation-delay:-1.375s" transform="translate(0 -3.4)">
 <g transform="scale(1 48.548)">
 <rect x="-12.15" y="-1" width="24.3" height="0.687" class="fw2"/>
@@ -910,7 +889,9 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-4.625s" transform="translate(866.14 668.09) rotate(167.28)">
+</g>
+<g class="o0" style="animation-delay:-4.4583s" transform="translate(882.39 664.18) rotate(165.67)">
+<g transform="translate(16.71 0.24) rotate(1.61)">
 <g class="sw" style="--a:5.06;animation-delay:-1.2917s" transform="translate(0 -2.98)">
 <g transform="scale(1 46.168)">
 <rect x="-12.15" y="-1" width="24.3" height="0.562" class="fw2"/>
@@ -918,15 +899,13 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-4.4583s" transform="translate(882.39 664.18) rotate(165.67)">
 <g class="sw" style="--a:5.76;animation-delay:-1.2917s" transform="translate(0 -3.39)">
 <g transform="scale(1 43.788)">
 <rect x="-12.15" y="-1" width="24.3" height="0.478" class="fw2"/>
 <rect x="-12.15" y="-0.562" width="24.3" height="1.562" class="fr2"/>
 </g>
 </g>
-</g>
-<g class="o0" style="animation-delay:-4.375s" transform="translate(890.4 662.08) rotate(164.86)">
+<g transform="translate(-8.28 0.06) rotate(-0.82)">
 <g class="sw" style="--a:6.5;animation-delay:-1.2083s" transform="translate(0 -2.39)">
 <g transform="scale(1 41.409)">
 <rect x="-12.15" y="-1" width="24.3" height="0.478" class="fw3"/>
@@ -934,7 +913,9 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-4.2917s" transform="translate(898.33 659.87) rotate(164.03)">
+</g>
+<g class="o0" style="animation-delay:-4.2083s" transform="translate(906.18 657.56) rotate(163.19)">
+<g transform="translate(8.18 0.06) rotate(0.84)">
 <g class="sw" style="--a:7.29;animation-delay:-1.2083s" transform="translate(0 -2.68)">
 <g transform="scale(1 39.029)">
 <rect x="-12.15" y="-1" width="24.3" height="0.562" class="fw3"/>
@@ -942,15 +923,13 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-4.2083s" transform="translate(906.18 657.56) rotate(163.19)">
 <g class="sw" style="--a:8.12;animation-delay:-1.125s" transform="translate(0 -1.02)">
 <g transform="scale(1 36.649)">
 <rect x="-12.15" y="-1" width="24.3" height="0.728" class="fw3"/>
 <rect x="-12.15" y="-0.312" width="24.3" height="1.312" class="fr3"/>
 </g>
 </g>
-</g>
-<g class="o0" style="animation-delay:-4.125s" transform="translate(913.93 655.15) rotate(162.34)">
+<g transform="translate(-8.12 0.06) rotate(-0.85)">
 <g class="sw" style="--a:9;animation-delay:-1.125s" transform="translate(0 -1.13)">
 <g transform="scale(1 34.269)">
 <rect x="-12.15" y="-1" width="24.3" height="0.937" class="fw3"/>
@@ -958,7 +937,9 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-4.0417s" transform="translate(921.6 652.65) rotate(161.48)">
+</g>
+<g class="o0" style="animation-delay:-3.875s" transform="translate(936.64 647.35) rotate(159.71)">
+<g transform="translate(15.94 0.25) rotate(1.77)">
 <g class="sw" style="--a:9.92;animation-delay:-1.125s" transform="translate(0 -1.24)">
 <g transform="scale(1 31.889)">
 <rect x="-12.15" y="-1" width="24.3" height="1.187" class="fw3"/>
@@ -966,64 +947,64 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-3.875s" transform="translate(936.64 647.35) rotate(159.71)">
 <g class="sw" style="--a:10.89;animation-delay:-1.0417s" transform="translate(0 1.36)">
 <g transform="scale(1 29.51)">
 <rect x="-12.15" y="-1" width="24.3" height="1.52" class="fw3"/>
 <rect x="-12.15" y="0.48" width="24.3" height="0.52" class="fr3"/>
 </g>
 </g>
-</g>
-<g class="o0" style="animation-delay:-3.7917s" transform="translate(944.01 644.56) rotate(158.8)">
+<g transform="translate(-7.88 0.06) rotate(-0.9)">
 <g class="sw" style="--a:11.9;animation-delay:-1.0417s" transform="translate(0 1.49)">
 <g transform="scale(1 27.13)">
 <rect x="-12.15" y="-1" width="24.3" height="2" class="fw4"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-3.7083s" transform="translate(951.27 641.68) rotate(157.88)">
+</g>
+<g class="o0" style="animation-delay:-3.625s" transform="translate(958.42 638.71) rotate(156.95)">
+<g transform="translate(7.74 0.06) rotate(0.94)">
 <g class="sw" style="--a:12.96;animation-delay:-0.9583s" transform="translate(0 4.77)">
 <g transform="scale(1 24.75)">
 <rect x="-12.15" y="-1" width="24.3" height="2" class="fw4"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-3.625s" transform="translate(958.42 638.71) rotate(156.95)">
 <g class="sw" style="--a:14.06;animation-delay:-0.9583s" transform="translate(0 5.18)">
 <g transform="scale(1 22.37)">
 <rect x="-12.15" y="-1" width="24.3" height="2" class="fw4"/>
 </g>
 </g>
-</g>
-<g class="o0" style="animation-delay:-3.5417s" transform="translate(965.45 635.64) rotate(156)">
+<g transform="translate(-7.67 0.06) rotate(-0.95)">
 <g class="sw" style="--a:15.21;animation-delay:-0.875s" transform="translate(0 8.94)">
 <g transform="scale(1 19.99)">
 <rect x="-12.15" y="-1" width="24.3" height="2" class="fw4"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-3.4583s" transform="translate(972.37 632.49) rotate(155.02)">
+</g>
+<g class="o0" style="animation-delay:-3.2917s" transform="translate(985.85 625.93) rotate(153.03)">
+<g transform="translate(14.99 0.26) rotate(2)">
 <g class="sw" style="--a:16.4;animation-delay:-0.875s" transform="translate(0 9.64)">
 <g transform="scale(1 17.611)">
 <rect x="-12.15" y="-1" width="24.3" height="2" class="fw4"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-3.2917s" transform="translate(985.85 625.93) rotate(153.03)">
 <g class="sw" style="--a:17.64;animation-delay:-0.7917s" transform="translate(0 13.59)">
 <g transform="scale(1 15.231)">
 <rect x="-12.15" y="-1" width="24.3" height="2" class="fw5"/>
 </g>
 </g>
-</g>
-<g class="o0" style="animation-delay:-3.2083s" transform="translate(992.4 622.52) rotate(152)">
+<g transform="translate(-7.38 0.07) rotate(-1.03)">
 <g class="sw" style="--a:18.92;animation-delay:-0.7917s" transform="translate(0 14.58)">
 <g transform="scale(1 12.851)">
 <rect x="-12.15" y="-1" width="24.3" height="2" class="fw5"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-3.125s" transform="translate(998.82 619.03) rotate(150.94)">
+</g>
+<g class="o0" style="animation-delay:-3.0417s" transform="translate(1005.11 615.46) rotate(149.87)">
+<g transform="translate(7.23 0.07) rotate(1.07)">
 <g class="sw" style="--a:20.25;animation-delay:-0.7917s" transform="translate(0 15.6)">
 <g transform="scale(1 10.471)">
 <rect x="-12.15" y="-1" width="24.3" height="1.978" class="fw5"/>
@@ -1031,7 +1012,6 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o0" style="animation-delay:-3.0417s" transform="translate(1005.11 615.46) rotate(149.87)">
 <g class="sw" style="--a:21.62;animation-delay:-0.7083s" transform="translate(0 19.56)">
 <g transform="scale(1 8.091)">
 <rect x="-12.15" y="-1" width="24.3" height="0.228" class="fr5"/>
@@ -1039,13 +1019,13 @@ transform="translate(948 440)"/>
 <rect x="-12.15" y="0.772" width="24.3" height="0.228" class="fr5"/>
 </g>
 </g>
-</g>
-<g class="o0" style="animation-delay:-2.9583s" transform="translate(1011.26 611.81) rotate(148.77)">
+<g transform="translate(-7.15 0.07) rotate(-1.1)">
 <g class="sw" style="--a:23.04;animation-delay:-0.7083s" transform="translate(0 20.85)">
 <g transform="scale(1 6.93)">
 <rect x="-12.15" y="-1" width="24.3" height="0.478" class="fr5"/>
 <rect x="-12.15" y="-0.562" width="24.3" height="1.248" class="fw5"/>
 <rect x="-12.15" y="0.647" width="24.3" height="0.353" class="fr5"/>
+</g>
 </g>
 </g>
 </g>
@@ -1059,16 +1039,13 @@ transform="translate(948 440)"/>
 </g>
 </g>
 <g class="o0" style="animation-delay:-5.7917s" transform="translate(746.37 683.5) rotate(177.82)">
-<g class="sw" style="--a:0.16;animation-delay:-1.7917s" transform="translate(0 -0.14)">
 <g transform="scale(1 35.888)">
 <rect x="-5.67" y="-0.75" width="11.34" height="0.4" class="fe"/>
 <rect x="-5.67" y="0.35" width="11.34" height="0.4" class="fe"/>
 </g>
 </g>
-</g>
-</g>
-<g id="koi1">
-<g class="o1" style="animation-delay:-3.125s" transform="translate(703.23 634.36) rotate(6.04)">
+<g class="o1" style="animation-delay:-3.0417s" transform="translate(694.67 633.41) rotate(6.65)">
+<g transform="translate(8.61 -0.05) rotate(-0.61)">
 <g class="sw" style="--a:-23.04;animation-delay:-1.0417s" transform="translate(0 -2.89)">
 <g transform="scale(1 7.92)">
 <rect x="-10.46" y="-1" width="20.93" height="1" class="ft t0"/>
@@ -1076,15 +1053,13 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-3.0417s" transform="translate(694.67 633.41) rotate(6.65)">
 <g class="sw" style="--a:-24.5;animation-delay:-0.9583s" transform="translate(0 -9.02)">
 <g transform="scale(1 17.998)">
 <rect x="-10.46" y="-1" width="20.93" height="1" class="ft t0"/>
 <rect x="-10.46" y="0" width="20.93" height="1" class="ft t0"/>
 </g>
 </g>
-</g>
-<g class="o1" style="animation-delay:-2.9583s" transform="translate(686.16 632.37) rotate(7.27)">
+<g transform="translate(-8.58 -0.05) rotate(0.62)">
 <g class="sw" style="--a:-26.01;animation-delay:-0.9583s" transform="translate(0 -9.57)">
 <g transform="scale(1 27.607)">
 <rect x="-10.46" y="-1" width="20.93" height="1" class="ft t0"/>
@@ -1092,7 +1067,9 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-2.875s" transform="translate(677.69 631.25) rotate(7.89)">
+</g>
+<g class="o1" style="animation-delay:-2.7917s" transform="translate(669.29 630.03) rotate(8.52)">
+<g transform="translate(8.49 -0.05) rotate(-0.63)">
 <g class="sw" style="--a:-27.56;animation-delay:-0.875s" transform="translate(0 -16.2)">
 <g transform="scale(1 36.302)">
 <rect x="-10.46" y="-1" width="20.93" height="1" class="ft t1"/>
@@ -1100,15 +1077,13 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-2.7917s" transform="translate(669.29 630.03) rotate(8.52)">
 <g class="sw" style="--a:-29.16;animation-delay:-0.875s" transform="translate(0 -17.14)">
 <g transform="scale(1 43.678)">
 <rect x="-10.46" y="-1" width="20.93" height="1" class="ft t1"/>
 <rect x="-10.46" y="0" width="20.93" height="1" class="ft t1"/>
 </g>
 </g>
-</g>
-<g class="o1" style="animation-delay:-2.7083s" transform="translate(660.94 628.74) rotate(9.15)">
+<g transform="translate(-8.45 -0.05) rotate(0.64)">
 <g class="sw" style="--a:-30.8;animation-delay:-0.7917s" transform="translate(0 -23.73)">
 <g transform="scale(1 49.392)">
 <rect x="-10.46" y="-1" width="20.93" height="0.875" class="ft t1"/>
@@ -1116,7 +1091,9 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-2.625s" transform="translate(652.65 627.35) rotate(9.8)">
+</g>
+<g class="o1" style="animation-delay:-2.5417s" transform="translate(644.43 625.89) rotate(10.45)">
+<g transform="translate(8.35 -0.05) rotate(-0.65)">
 <g class="sw" style="--a:-32.49;animation-delay:-0.7917s" transform="translate(0 -25.03)">
 <g transform="scale(1 53.179)">
 <rect x="-10.46" y="-1" width="20.93" height="0.667" class="ft t2"/>
@@ -1124,15 +1101,13 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-2.5417s" transform="translate(644.43 625.89) rotate(10.45)">
 <g class="sw" style="--a:-34.22;animation-delay:-0.7917s" transform="translate(0 -26.37)">
 <g transform="scale(1 54.863)">
 <rect x="-10.46" y="-1" width="20.93" height="0.458" class="ft t2"/>
 <rect x="-10.46" y="0.542" width="20.93" height="0.458" class="ft t2"/>
 </g>
 </g>
-</g>
-<g class="o1" style="animation-delay:-2.4583s" transform="translate(636.28 624.34) rotate(11.1)">
+<g transform="translate(-8.3 -0.05) rotate(0.66)">
 <g class="sw" style="--a:-36;animation-delay:-0.7083s" transform="translate(0 -32.57)">
 <g transform="scale(1 54.366)">
 <rect x="0" y="-1" width="10.46" height="0.25" class="ft t2"/>
@@ -1140,34 +1115,35 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-5.2083s" transform="translate(920.14 629.2) rotate(-8.93)">
+</g>
+<g class="o1" style="animation-delay:-5.125s" transform="translate(911.77 630.47) rotate(-8.3)">
+<g transform="translate(8.47 -0.05) rotate(-0.63)">
 <g class="sw" style="--a:-1.82;animation-delay:-1.875s" transform="translate(0 1.25)">
 <rect x="-10.46" y="-63.87" width="20.93" height="127.74" class="fn"/>
 </g>
 </g>
-<g class="o1" style="animation-delay:-5.125s" transform="translate(911.77 630.47) rotate(-8.3)">
 <g class="sw" style="--a:-2.25;animation-delay:-1.875s" transform="translate(0 1.54)">
 <rect x="-10.46" y="-78.354" width="20.93" height="156.709" class="fn"/>
 </g>
-</g>
-<g class="o1" style="animation-delay:-5.0417s" transform="translate(903.35 631.65) rotate(-7.67)">
+<g transform="translate(-8.51 -0.05) rotate(0.63)">
 <g class="sw" style="--a:-2.72;animation-delay:-1.7917s" transform="translate(0 2.3)">
 <rect x="-10.46" y="-86.965" width="20.93" height="173.931" class="fn"/>
 </g>
 </g>
-<g class="o1" style="animation-delay:-4.9583s" transform="translate(894.87 632.75) rotate(-7.05)">
+</g>
+<g class="o1" style="animation-delay:-4.875s" transform="translate(886.34 633.75) rotate(-6.44)">
+<g transform="translate(8.59 -0.05) rotate(-0.61)">
 <g class="sw" style="--a:-3.24;animation-delay:-1.7917s" transform="translate(0 2.74)">
 <rect x="-10.46" y="-88.198" width="20.93" height="176.395" class="fn"/>
 </g>
 </g>
-<g class="o1" style="animation-delay:-4.875s" transform="translate(886.34 633.75) rotate(-6.44)">
 <g class="sw" style="--a:-3.8;animation-delay:-1.7083s" transform="translate(0 3.62)">
 <rect x="-10.46" y="-81.896" width="20.93" height="163.792" class="fn"/>
 </g>
-</g>
-<g class="o1" style="animation-delay:-4.7917s" transform="translate(877.76 634.67) rotate(-5.83)">
+<g transform="translate(-8.62 -0.05) rotate(0.61)">
 <g class="sw" style="--a:-4.41;animation-delay:-1.7083s" transform="translate(0 4.19)">
 <rect x="-10.46" y="-68.348" width="20.93" height="136.696" class="fn"/>
+</g>
 </g>
 </g>
 <g class="o1" style="animation-delay:-4.7083s" transform="translate(869.15 635.51) rotate(-5.22)">
@@ -1175,63 +1151,48 @@ transform="translate(948 440)"/>
 <rect x="-10.46" y="-49.62" width="20.93" height="99.239" class="fn"/>
 </g>
 </g>
-<g class="o1" style="animation-delay:-6.0417s" transform="translate(999.85 611.95) rotate(-15.75)">
-<g class="sw" style="--a:0;animation-delay:-0.125s" transform="translate(0 0)">
+<g class="o1" style="animation-delay:-5.9583s" transform="translate(992.26 614.04) rotate(-15.02)">
+<g transform="translate(7.87 -0.05) rotate(-0.73)">
 <g transform="scale(1 17.325)">
 <rect x="-10.46" y="-1" width="10.46" height="2" class="fr0"/>
 </g>
 </g>
-</g>
-<g class="o1" style="animation-delay:-5.9583s" transform="translate(992.26 614.04) rotate(-15.02)">
-<g class="sw" style="--a:-0.02;animation-delay:-0.125s" transform="translate(0 -0.01)">
 <g transform="scale(1 28.622)">
 <rect x="-10.46" y="-1" width="20.93" height="2" class="fr0"/>
 </g>
-</g>
-</g>
-<g class="o1" style="animation-delay:-5.875s" transform="translate(984.58 616.05) rotate(-14.3)">
-<g class="sw" style="--a:-0.09;animation-delay:-0.0417s" transform="translate(0 0)">
+<g transform="translate(-7.94 -0.05) rotate(0.72)">
 <g transform="scale(1 33.301)">
 <rect x="-10.46" y="-1" width="20.93" height="2" class="fr0"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-5.7917s" transform="translate(976.81 617.98) rotate(-13.59)">
-<g class="sw" style="--a:-0.2;animation-delay:-0.0417s" transform="translate(0 0)">
+<g class="o1" style="animation-delay:-5.7083s" transform="translate(968.95 619.83) rotate(-12.89)">
+<g transform="translate(8.08 -0.05) rotate(-0.7)">
 <g transform="scale(1 36.892)">
 <rect x="-10.46" y="-1" width="20.93" height="2" class="fr0"/>
 </g>
 </g>
-</g>
-<g class="o1" style="animation-delay:-5.7083s" transform="translate(968.95 619.83) rotate(-12.89)">
-<g class="sw" style="--a:-0.36;animation-delay:-2.0417s" transform="translate(0 0.09)">
 <g transform="scale(1 39.919)">
 <rect x="-10.46" y="-1" width="20.93" height="2" class="fr0"/>
 </g>
-</g>
-</g>
-<g class="o1" style="animation-delay:-5.625s" transform="translate(961 621.6) rotate(-12.21)">
-<g class="sw" style="--a:-0.56;animation-delay:-2.0417s" transform="translate(0 0.14)">
+<g transform="translate(-8.14 -0.05) rotate(0.68)">
 <g transform="scale(1 42.34)">
 <rect x="-10.46" y="-1" width="20.93" height="2" class="fr0"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-5.5417s" transform="translate(952.98 623.28) rotate(-11.54)">
-<g class="sw" style="--a:-0.81;animation-delay:-1.9583s" transform="translate(0 0.39)">
+<g class="o1" style="animation-delay:-5.375s" transform="translate(936.7 626.41) rotate(-10.22)">
+<g transform="translate(16.57 -0.19) rotate(-1.32)">
 <g transform="scale(1 43.653)">
 <rect x="-10.46" y="-1" width="20.93" height="2" class="fr1"/>
 </g>
 </g>
-</g>
-<g class="o1" style="animation-delay:-5.375s" transform="translate(936.7 626.41) rotate(-10.22)">
 <g class="sw" style="--a:-1.1;animation-delay:-1.9583s" transform="translate(0 0.53)">
 <g transform="scale(1 44.916)">
 <rect x="-10.46" y="-1" width="20.93" height="2" class="fr1"/>
 </g>
 </g>
-</g>
-<g class="o1" style="animation-delay:-5.2917s" transform="translate(928.45 627.85) rotate(-9.57)">
+<g transform="translate(-8.37 -0.05) rotate(0.65)">
 <g class="sw" style="--a:-1.44;animation-delay:-1.875s" transform="translate(0 0.99)">
 <g transform="scale(1 46.089)">
 <rect x="-10.46" y="-1" width="20.93" height="1.27" class="fr1"/>
@@ -1239,7 +1200,9 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-5.2083s" transform="translate(920.14 629.2) rotate(-8.93)">
+</g>
+<g class="o1" style="animation-delay:-5.125s" transform="translate(911.77 630.47) rotate(-8.3)">
+<g transform="translate(8.47 -0.05) rotate(-0.63)">
 <g class="sw" style="--a:-1.82;animation-delay:-1.875s" transform="translate(0 1.25)">
 <g transform="scale(1 47.135)">
 <rect x="-10.46" y="-1" width="20.93" height="1.103" class="fr1"/>
@@ -1247,15 +1210,13 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-5.125s" transform="translate(911.77 630.47) rotate(-8.3)">
 <g class="sw" style="--a:-2.25;animation-delay:-1.875s" transform="translate(0 1.54)">
 <g transform="scale(1 48.019)">
 <rect x="-10.46" y="-1" width="20.93" height="0.937" class="fr1"/>
 <rect x="-10.46" y="-0.103" width="20.93" height="1.103" class="fw1"/>
 </g>
 </g>
-</g>
-<g class="o1" style="animation-delay:-5.0417s" transform="translate(903.35 631.65) rotate(-7.67)">
+<g transform="translate(-8.51 -0.05) rotate(0.63)">
 <g class="sw" style="--a:-2.72;animation-delay:-1.7917s" transform="translate(0 2.3)">
 <g transform="scale(1 48.715)">
 <rect x="-10.46" y="-1" width="20.93" height="0.728" class="fr1"/>
@@ -1263,7 +1224,9 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-4.9583s" transform="translate(894.87 632.75) rotate(-7.05)">
+</g>
+<g class="o1" style="animation-delay:-4.875s" transform="translate(886.34 633.75) rotate(-6.44)">
+<g transform="translate(8.59 -0.05) rotate(-0.61)">
 <g class="sw" style="--a:-3.24;animation-delay:-1.7917s" transform="translate(0 2.74)">
 <g transform="scale(1 49.199)">
 <rect x="-10.46" y="-1" width="20.93" height="0.562" class="fr2"/>
@@ -1271,15 +1234,13 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-4.875s" transform="translate(886.34 633.75) rotate(-6.44)">
 <g class="sw" style="--a:-3.8;animation-delay:-1.7083s" transform="translate(0 3.62)">
 <g transform="scale(1 49.457)">
 <rect x="-10.46" y="-1" width="20.93" height="0.395" class="fr2"/>
 <rect x="-10.46" y="-0.645" width="20.93" height="1.645" class="fw2"/>
 </g>
 </g>
-</g>
-<g class="o1" style="animation-delay:-4.7917s" transform="translate(877.76 634.67) rotate(-5.83)">
+<g transform="translate(-8.62 -0.05) rotate(0.61)">
 <g class="sw" style="--a:-4.41;animation-delay:-1.7083s" transform="translate(0 4.19)">
 <g transform="scale(1 48.548)">
 <rect x="-10.46" y="-1" width="20.93" height="0.187" class="fr2"/>
@@ -1287,42 +1248,42 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-4.7083s" transform="translate(869.15 635.51) rotate(-5.22)">
+</g>
+<g class="o1" style="animation-delay:-4.625s" transform="translate(860.5 636.25) rotate(-4.62)">
+<g transform="translate(8.68 -0.05) rotate(-0.6)">
 <g class="sw" style="--a:-5.06;animation-delay:-1.625s" transform="translate(0 5.05)">
 <g transform="scale(1 46.168)">
 <rect x="-10.46" y="-1" width="20.93" height="2" class="fw2"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-4.625s" transform="translate(860.5 636.25) rotate(-4.62)">
 <g class="sw" style="--a:-5.76;animation-delay:-1.625s" transform="translate(0 5.75)">
 <g transform="scale(1 43.788)">
 <rect x="-10.46" y="-1" width="20.93" height="2" class="fw2"/>
 </g>
 </g>
-</g>
-<g class="o1" style="animation-delay:-4.5417s" transform="translate(851.81 636.91) rotate(-4.02)">
+<g transform="translate(-8.71 -0.05) rotate(0.6)">
 <g class="sw" style="--a:-6.5;animation-delay:-1.5417s" transform="translate(0 6.39)">
 <g transform="scale(1 41.409)">
 <rect x="-10.46" y="-1" width="20.93" height="2" class="fw3"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-4.4583s" transform="translate(843.1 637.48) rotate(-3.43)">
+</g>
+<g class="o1" style="animation-delay:-4.2917s" transform="translate(825.61 638.34) rotate(-2.25)">
+<g transform="translate(17.51 -0.18) rotate(-1.18)">
 <g class="sw" style="--a:-7.29;animation-delay:-1.5417s" transform="translate(0 7.16)">
 <g transform="scale(1 39.029)">
 <rect x="-10.46" y="-1" width="20.93" height="2" class="fw3"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-4.2917s" transform="translate(825.61 638.34) rotate(-2.25)">
 <g class="sw" style="--a:-8.12;animation-delay:-1.4583s" transform="translate(0 7.35)">
 <g transform="scale(1 36.649)">
 <rect x="-10.46" y="-1" width="20.93" height="2" class="fw3"/>
 </g>
 </g>
-</g>
-<g class="o1" style="animation-delay:-4.2083s" transform="translate(816.83 638.64) rotate(-1.66)">
+<g transform="translate(-8.78 -0.05) rotate(0.59)">
 <g class="sw" style="--a:-9;animation-delay:-1.4583s" transform="translate(0 8.14)">
 <g transform="scale(1 34.269)">
 <rect x="-10.46" y="-1" width="20.93" height="1.978" class="fw3"/>
@@ -1330,7 +1291,9 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-4.125s" transform="translate(808.05 638.85) rotate(-1.07)">
+</g>
+<g class="o1" style="animation-delay:-4.0417s" transform="translate(799.25 638.97) rotate(-0.48)">
+<g transform="translate(8.79 -0.04) rotate(-0.59)">
 <g class="sw" style="--a:-9.92;animation-delay:-1.4583s" transform="translate(0 8.98)">
 <g transform="scale(1 31.889)">
 <rect x="-10.46" y="-1" width="20.93" height="1.77" class="fw3"/>
@@ -1338,15 +1301,13 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-4.0417s" transform="translate(799.25 638.97) rotate(-0.48)">
 <g class="sw" style="--a:-10.89;animation-delay:-1.375s" transform="translate(0 8.39)">
 <g transform="scale(1 29.51)">
 <rect x="-10.46" y="-1" width="20.93" height="1.603" class="fw3"/>
 <rect x="-10.46" y="0.563" width="20.93" height="0.437" class="fr3"/>
 </g>
 </g>
-</g>
-<g class="o1" style="animation-delay:-3.9583s" transform="translate(790.46 639) rotate(0.1)">
+<g transform="translate(-8.8 -0.04) rotate(0.59)">
 <g class="sw" style="--a:-11.9;animation-delay:-1.375s" transform="translate(0 9.17)">
 <g transform="scale(1 27.13)">
 <rect x="-10.46" y="-1" width="20.93" height="1.437" class="fw4"/>
@@ -1354,7 +1315,9 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-3.875s" transform="translate(781.66 638.94) rotate(0.69)">
+</g>
+<g class="o1" style="animation-delay:-3.7917s" transform="translate(772.87 638.79) rotate(1.28)">
+<g transform="translate(8.79 -0.05) rotate(-0.59)">
 <g class="sw" style="--a:-12.96;animation-delay:-1.2917s" transform="translate(0 7.62)">
 <g transform="scale(1 24.75)">
 <rect x="-10.46" y="-1" width="20.93" height="1.27" class="fw4"/>
@@ -1362,15 +1325,13 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-3.7917s" transform="translate(772.87 638.79) rotate(1.28)">
 <g class="sw" style="--a:-14.06;animation-delay:-1.2917s" transform="translate(0 8.27)">
 <g transform="scale(1 22.37)">
 <rect x="-10.46" y="-1" width="20.93" height="1.062" class="fw4"/>
 <rect x="-10.46" y="0.022" width="20.93" height="0.978" class="fr4"/>
 </g>
 </g>
-</g>
-<g class="o1" style="animation-delay:-3.7083s" transform="translate(764.09 638.55) rotate(1.86)">
+<g transform="translate(-8.78 -0.05) rotate(0.59)">
 <g class="sw" style="--a:-15.21;animation-delay:-1.2083s" transform="translate(0 5.6)">
 <g transform="scale(1 19.99)">
 <rect x="-10.46" y="-1" width="20.93" height="0.895" class="fw4"/>
@@ -1378,7 +1339,9 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-3.625s" transform="translate(755.32 638.22) rotate(2.45)">
+</g>
+<g class="o1" style="animation-delay:-3.5417s" transform="translate(746.57 637.8) rotate(3.04)">
+<g transform="translate(8.76 -0.05) rotate(-0.59)">
 <g class="sw" style="--a:-16.4;animation-delay:-1.2083s" transform="translate(0 6.04)">
 <g transform="scale(1 17.611)">
 <rect x="-10.46" y="-1" width="20.93" height="0.728" class="fw4"/>
@@ -1386,15 +1349,13 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-3.5417s" transform="translate(746.57 637.8) rotate(3.04)">
 <g class="sw" style="--a:-17.64;animation-delay:-1.125s" transform="translate(0 2.21)">
 <g transform="scale(1 15.231)">
 <rect x="-10.46" y="-1" width="20.93" height="0.52" class="fw5"/>
 <rect x="-10.46" y="-0.52" width="20.93" height="1.52" class="fr5"/>
 </g>
 </g>
-</g>
-<g class="o1" style="animation-delay:-3.4583s" transform="translate(737.84 637.29) rotate(3.64)">
+<g transform="translate(-8.74 -0.05) rotate(0.59)">
 <g class="sw" style="--a:-18.92;animation-delay:-1.125s" transform="translate(0 2.37)">
 <g transform="scale(1 12.851)">
 <rect x="-10.46" y="-1" width="20.93" height="0.353" class="fw5"/>
@@ -1402,7 +1363,9 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-3.375s" transform="translate(729.14 636.69) rotate(4.23)">
+</g>
+<g class="o1" style="animation-delay:-3.2917s" transform="translate(720.47 636) rotate(4.83)">
+<g transform="translate(8.7 -0.05) rotate(-0.6)">
 <g class="sw" style="--a:-20.25;animation-delay:-1.125s" transform="translate(0 2.54)">
 <g transform="scale(1 10.471)">
 <rect x="-10.46" y="-1" width="20.93" height="0.187" class="fw5"/>
@@ -1411,19 +1374,18 @@ transform="translate(948 440)"/>
 </g>
 </g>
 </g>
-<g class="o1" style="animation-delay:-3.2917s" transform="translate(720.47 636) rotate(4.83)">
 <g class="sw" style="--a:-21.62;animation-delay:-1.0417s" transform="translate(0 -2.71)">
 <g transform="scale(1 8.091)">
 <rect x="-10.46" y="-1" width="20.93" height="1.645" class="fr5"/>
 <rect x="-10.46" y="0.605" width="20.93" height="0.395" class="fw5"/>
 </g>
 </g>
-</g>
-<g class="o1" style="animation-delay:-3.125s" transform="translate(703.23 634.36) rotate(6.04)">
+<g transform="translate(-17.32 -0.18) rotate(1.21)">
 <g class="sw" style="--a:-23.04;animation-delay:-1.0417s" transform="translate(0 -2.89)">
 <g transform="scale(1 6.93)">
 <rect x="-10.46" y="-1" width="20.93" height="1.478" class="fr5"/>
 <rect x="-10.46" y="0.438" width="20.93" height="0.562" class="fw5"/>
+</g>
 </g>
 </g>
 </g>
@@ -1436,11 +1398,9 @@ transform="translate(948 440)"/>
 </g>
 </g>
 <g class="o1" style="animation-delay:-5.7917s" transform="translate(976.81 617.98) rotate(-13.59)">
-<g class="sw" style="--a:-0.16;animation-delay:-0.0417s" transform="translate(0 0)">
 <g transform="scale(1 35.888)">
 <rect x="-4.88" y="-0.75" width="9.77" height="0.4" class="fe"/>
 <rect x="-4.88" y="0.35" width="9.77" height="0.4" class="fe"/>
-</g>
 </g>
 </g>
 </g>
