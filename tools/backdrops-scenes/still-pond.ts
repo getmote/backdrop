@@ -4,7 +4,9 @@
 // How it is built: every koi is a chain of short slices that ride the same elliptical loop, each a few ticks behind
 // the one in front, so the body bends along the loop the way the canvas spine does. Each slice also sways across the
 // loop, more towards the tail. A slice holds its share of the body, fins or tail as flat grey bands; the greys are
-// mapped to inks by the shared dither (see dither.ts). Shadows are the same koi again, offset and darker. Lily pads
+// mapped to inks by the shared dither (see dither.ts). The browser works every moving part out again for each frame, so
+// three slices share one place on the loop, slices that would sway less than a unit keep still, and the shadow is cast
+// by the koi (drop-shadow), not by a second pair that moves as well: a third of the cost, the same look. Lily pads
 // sit on top, and slow rings open on the water under everything.
 
 import { FPS, bayerPattern, cellRules, delayFor, ditherFilter, grey, ink, lift, num, palette, phaseOf, rnd, sineKeyframes, wave } from './dither.ts'
@@ -111,8 +113,10 @@ function bodyGradients(): string {
   return out
 }
 
+type Slice = { x: number; y: number; deg: number; delay: string; inner: string }
+
 /** One slice of a koi at u: placed on the loop by its delay, swayed by its own, holding `inner` in its own frame. */
-function slice(F: Fish, u: number, inner: string): string {
+function slice(F: Fish, u: number, inner: string): Slice {
   const omega = TAU / ORBIT
   const lag = (u * F.L) / F.ravg / omega
   const phase = (T0 - lag) / ORBIT
@@ -122,22 +126,45 @@ function slice(F: Fish, u: number, inner: string): string {
   const sDelay = delayFor(sPhase, SWAY)
   const amp = F.dir * u * u * S * 0.04 * C
   const sNow = amp * Math.sin(TAU * phaseOf(sDelay, SWAY))
-  return (
-    `<g class="o${F.f}" style="animation-delay:${delay}" transform="translate(${num(at.x, 2)} ${num(at.y, 2)}) rotate(${num(at.deg, 2)})">` +
-    `<g class="sw" style="--a:${num(amp, 2)};animation-delay:${sDelay}" transform="translate(0 ${num(sNow, 2)})">${inner}</g></g>`
-  )
+  const sways = Math.abs(amp) >= 1
+  return {
+    ...at,
+    delay,
+    inner: sways ? `<g class="sw" style="--a:${num(amp, 2)};animation-delay:${sDelay}" transform="translate(0 ${num(sNow, 2)})">${inner}</g>` : inner,
+  }
 }
 
-/** A koi: tail and fins first, the body over them, then the eyes. Fills go through --k so a shadow can recolour it. */
+/** Neighbouring slices, JOIN at a time, on the loop: the middle one leads and the others are set beside it as they lie now. */
+const JOIN = 3
+function ride(F: Fish, slices: Slice[]): string {
+  let out = ''
+  for (let i = 0; i < slices.length; i += JOIN) {
+    const run = slices.slice(i, i + JOIN)
+    const lead = run[Math.floor(run.length / 2)]!
+    const rad = (lead.deg * Math.PI) / 180
+    const held = run.map(s => {
+      if (s === lead) return s.inner
+      const dx = s.x - lead.x
+      const dy = s.y - lead.y
+      const along = dx * Math.cos(rad) + dy * Math.sin(rad)
+      const across = dy * Math.cos(rad) - dx * Math.sin(rad)
+      return `<g transform="translate(${num(along, 2)} ${num(across, 2)}) rotate(${num(s.deg - lead.deg, 2)})">${s.inner}</g>`
+    }).join('')
+    out += `<g class="o${F.f}" style="animation-delay:${lead.delay}" transform="translate(${num(lead.x, 2)} ${num(lead.y, 2)}) rotate(${num(lead.deg, 2)})">${held}</g>`
+  }
+  return out
+}
+
+/** A koi: tail and fins first, the body over them, then the eyes. */
 function koi(F: Fish): string {
   const du = 0.025
   // Long enough to overlap the next slice even where the loop runs fastest and delays round two ticks apart.
   const len = du * F.L * C * 3
   const rect = (x0: number, x1: number, y0: number, y1: number, cls: string) =>
     `<rect x="${num(x0, 2)}" y="${num(y0, 3)}" width="${num(x1 - x0, 2)}" height="${num(y1 - y0, 3)}" class="${cls}"/>`
-  let tail = ''
-  let fins = ''
-  let body = ''
+  const tail: Slice[] = []
+  const fins: Slice[] = []
+  const body: Slice[] = []
   for (let i = 0; i <= 40; i++) {
     const u = i * du
     // The nose is cut square at u = 0 and the tail tip at u = 1, as the canvas spine ends there.
@@ -149,11 +176,11 @@ function koi(F: Fish): string {
       const notch = k > 0.55 ? 0.75 * ((k - 0.55) / 0.45) : 0
       const cls = `ft t${Math.min(2, Math.floor(k * 3))}`
       const r = rect(x0, x1, -1, -notch, cls) + rect(x0, x1, notch, 1, cls)
-      tail += slice(F, u, `<g transform="scale(1 ${num(fan * C, 3)})">${r}</g>`)
+      tail.push(slice(F, u, `<g transform="scale(1 ${num(fan * C, 3)})">${r}</g>`))
     }
     if (u > 0.2 && u < 0.38) {
       const reach = (wid(u) + W * 0.8 * Math.sin(((u - 0.2) / 0.18) * Math.PI)) * C
-      fins += slice(F, u, rect(x0, x1, -reach, reach, 'fn'))
+      fins.push(slice(F, u, rect(x0, x1, -reach, reach, 'fn')))
     }
     if (u < 0.84) {
       // Runs of red and white across the slice. y is the slice's own -1 to 1; the canvas reads v = -y.
@@ -170,13 +197,13 @@ function koi(F: Fish): string {
           red = now
         }
       }
-      body += slice(F, u, `<g transform="scale(1 ${num(wid(u) * C, 3)})">${runs}</g>`)
+      body.push(slice(F, u, `<g transform="scale(1 ${num(wid(u) * C, 3)})">${runs}</g>`))
     }
   }
   const eyeLen = 0.035 * F.L * C
   const eyes = rect(-eyeLen / 2, eyeLen / 2, -0.75, -0.35, 'fe') + rect(-eyeLen / 2, eyeLen / 2, 0.35, 0.75, 'fe')
   const eye = slice(F, 0.0675, `<g transform="scale(1 ${num(wid(0.0675) * C, 3)})">${eyes}</g>`)
-  return `<g id="koi${F.f}">${tail}${fins}${body}${eye}</g>`
+  return ride(F, tail) + ride(F, fins) + ride(F, body) + ride(F, [eye])
 }
 
 const PADS: [number, number, number, number][] = [
@@ -352,9 +379,9 @@ function build(): string {
   // The canvas darkens 60% of the cells under a koi to the deepest water: water at 0.1 dithers the same way.
   const shadowGrey = grey(P, 'water', 0.1)
   const fills =
-    ['r', 'w'].map(m => Array.from({ length: BUCKETS }, (_, b) => `.f${m}${b}{fill:var(--k,url(#${m}${b}))}`).join('')).join('') +
-    [0, 1, 2].map(b => `.t${b}{fill:var(--k,url(#t${b}))}`).join('') +
-    `.fn{fill:var(--k,${grey(P, 'fin', 0.3)})}.fe{fill:var(--k,${ink(P, 'eye', 0)})}`
+    ['r', 'w'].map(m => Array.from({ length: BUCKETS }, (_, b) => `.f${m}${b}{fill:url(#${m}${b})}`).join('')).join('') +
+    [0, 1, 2].map(b => `.t${b}{fill:url(#t${b})}`).join('') +
+    `.fn{fill:${grey(P, 'fin', 0.3)}}.fe{fill:${ink(P, 'eye', 0)}}`
   const style =
     `rect,path,circle{shape-rendering:crispEdges}` +
     fills +
@@ -380,9 +407,7 @@ function build(): string {
     `<g filter="url(#dither)" style="isolation:isolate">` +
     w.body +
     r.body +
-    `<g transform="translate(${num(dx, 2)} ${num(dy, 2)})"><g class="lay">` +
-    `<use href="#koi0" style="--k:${shadowGrey}"/><use href="#koi1" style="--k:${shadowGrey}"/></g></g>` +
-    `<g class="lay">${koi(KOI0)}${koi(KOI1)}</g>` +
+    `<g style="filter:drop-shadow(${num(dx, 2)}px ${num(dy, 2)}px 0 ${shadowGrey})"><g class="lay">${koi(KOI0)}${koi(KOI1)}</g></g>` +
     pads() +
     `<g class="bz" style="mix-blend-mode:plus-lighter"><rect x="-4000" y="-4000" width="12000" height="10000" fill="url(#bay)"/></g>` +
     `</g></svg>`
